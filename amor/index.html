@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eu te amooo ❤️</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --rosa: #ff4d79;
+      --rosa-escuro: #c9184a;
+      --creme: #fff5f7;
+      --texto: #3a0f1d;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Poppins', Arial, sans-serif;
+      background: var(--creme);
+      color: var(--texto);
+      overflow-x: hidden;
+    }
+
+    /* Corações flutuando no fundo */
+    #coracoes { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .coracao {
+      position: absolute; bottom: -40px;
+      color: var(--rosa); opacity: .55;
+      animation: subir linear forwards;
+    }
+    @keyframes subir {
+      to { transform: translateY(-110vh) rotate(25deg); opacity: 0; }
+    }
+
+    section { position: relative; z-index: 1; }
+
+    /* ===== Topo ===== */
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 40px 16px;
+      background: radial-gradient(circle at 50% 30%, #ffd6e0 0%, var(--creme) 70%);
+    }
+    .hero-foto {
+      width: min(280px, 70vw); aspect-ratio: 1; border-radius: 50%;
+      object-fit: cover; object-position: center 35%;
+      border: 6px solid #fff; box-shadow: 0 10px 40px rgba(201,24,74,.35);
+      animation: pulsar 2.4s ease-in-out infinite;
+    }
+    @keyframes pulsar { 0%,100% { transform: scale(1);} 50% { transform: scale(1.04);} }
+    .hero h1 {
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(3rem, 12vw, 6.5rem);
+      color: var(--rosa-escuro); margin: 24px 0 0; line-height: 1.05;
+    }
+    .hero p { font-size: clamp(1.05rem, 3.5vw, 1.4rem); max-width: 600px; margin: 14px auto 0; }
+    .seta { margin-top: 40px; font-size: 2rem; color: var(--rosa); text-decoration: none; animation: quicar 1.6s infinite; }
+    @keyframes quicar { 0%,100% { transform: translateY(0);} 50% { transform: translateY(10px);} }
+
+    /* ===== Carta ===== */
+    .carta-wrap { padding: 60px 16px; display: flex; justify-content: center; }
+    .carta {
+      max-width: 680px; background: #fff; padding: 40px 32px; border-radius: 18px;
+      box-shadow: 0 12px 40px rgba(201,24,74,.15);
+      border-top: 6px solid var(--rosa);
+    }
+    .carta h2 { font-family: 'Dancing Script', cursive; font-size: 2.6rem; color: var(--rosa-escuro); margin: 0 0 12px; }
+    .carta p { line-height: 1.8; font-size: 1.05rem; margin: 0 0 14px; }
+    .carta .assinatura { font-family: 'Dancing Script', cursive; font-size: 1.8rem; text-align: right; color: var(--rosa-escuro); margin: 0; }
+
+    /* ===== Galeria ===== */
+    .titulo { text-align: center; font-family: 'Dancing Script', cursive; font-size: clamp(2.4rem, 8vw, 3.6rem); color: var(--rosa-escuro); margin: 40px 16px 10px; }
+    .subtitulo { text-align: center; margin: 0 16px 30px; opacity: .8; }
+    .galeria {
+      columns: 4 240px; column-gap: 22px;
+      max-width: 1200px; margin: 0 auto; padding: 0 16px 40px;
+    }
+    .polaroid {
+      break-inside: avoid; margin: 0 0 22px; background: #fff;
+      padding: 10px 10px 14px; border-radius: 6px;
+      box-shadow: 0 6px 20px rgba(0,0,0,.12);
+      cursor: zoom-in; transition: transform .3s, box-shadow .3s;
+      opacity: 0; transform: translateY(30px);
+    }
+    .polaroid.visivel { opacity: 1; transform: rotate(var(--r, 0deg)); }
+    .polaroid:hover { transform: scale(1.04) rotate(0deg); box-shadow: 0 12px 30px rgba(201,24,74,.3); z-index: 2; position: relative; }
+    .polaroid img { width: 100%; display: block; border-radius: 3px; }
+    .polaroid figcaption { font-family: 'Dancing Script', cursive; font-size: 1.35rem; text-align: center; margin-top: 10px; color: var(--texto); }
+
+    /* ===== Alianças ===== */
+    .aliancas {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 36px;
+      padding: 60px 16px; background: linear-gradient(135deg, #ffe3ea, #fff5f7);
+    }
+    .aliancas img { width: min(340px, 85vw); border-radius: 18px; box-shadow: 0 12px 40px rgba(0,0,0,.2); }
+    .aliancas div { max-width: 420px; text-align: center; }
+    .aliancas h2 { font-family: 'Dancing Script', cursive; font-size: 2.8rem; color: var(--rosa-escuro); margin: 0 0 10px; }
+    .aliancas p { font-size: 1.1rem; line-height: 1.7; }
+
+    /* ===== Motivos ===== */
+    .motivos { max-width: 1000px; margin: 0 auto; padding: 0 16px 60px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; }
+    .motivo {
+      background: #fff; border-radius: 16px; padding: 22px; text-align: center;
+      box-shadow: 0 6px 20px rgba(201,24,74,.12); font-size: 1rem;
+    }
+    .motivo span { display: block; font-size: 2rem; margin-bottom: 6px; }
+
+    /* ===== Final ===== */
+    .final {
+      min-height: 80vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 60px 16px;
+      background: linear-gradient(180deg, var(--creme), #ffccd8);
+    }
+    .final h2 { font-family: 'Dancing Script', cursive; font-size: clamp(2.6rem, 10vw, 5rem); color: var(--rosa-escuro); margin: 0; }
+    .final p { font-size: 1.2rem; max-width: 560px; }
+    .botao {
+      margin-top: 20px; border: none; cursor: pointer;
+      background: var(--rosa); color: #fff; font-family: inherit; font-size: 1.2rem; font-weight: 600;
+      padding: 16px 34px; border-radius: 999px; box-shadow: 0 8px 25px rgba(255,77,121,.5);
+      transition: transform .2s, background .2s;
+    }
+    .botao:hover { transform: scale(1.07); background: var(--rosa-escuro); }
+    #resposta { font-family: 'Dancing Script', cursive; font-size: 2.2rem; color: var(--rosa-escuro); min-height: 3rem; margin-top: 20px; }
+
+    footer { position: relative; z-index: 1; text-align: center; padding: 20px 16px; background: var(--rosa-escuro); color: #fff; font-size: .95rem; }
+
+    /* ===== Lightbox ===== */
+    #lightbox {
+      position: fixed; inset: 0; background: rgba(30,5,12,.92); z-index: 100;
+      display: none; align-items: center; justify-content: center; flex-direction: column; padding: 16px;
+    }
+    #lightbox.aberto { display: flex; }
+    #lightbox img { max-width: 100%; max-height: 80vh; border-radius: 10px; }
+    #lightbox p { color: #fff; font-family: 'Dancing Script', cursive; font-size: 1.8rem; margin: 14px 0 0; text-align: center; }
+    #lightbox button {
+      position: absolute; background: none; border: none; color: #fff; font-size: 2.6rem; cursor: pointer; padding: 10px 16px;
+    }
+    #fechar { top: 10px; right: 10px; }
+    #anterior { left: 4px; top: 50%; transform: translateY(-50%); }
+    #proxima { right: 4px; top: 50%; transform: translateY(-50%); }
+
+    /* Explosão de corações */
+    .explosao { position: fixed; pointer-events: none; z-index: 200; font-size: 1.6rem; animation: explodir 1.4s ease-out forwards; }
+    @keyframes explodir { to { transform: translate(var(--x), var(--y)) scale(.4); opacity: 0; } }
+  </style>
+</head>
+<body>
+
+  <div id="coracoes"></div>
+
+  <!-- ===== TOPO ===== -->
+  <section class="hero">
+    <img class="hero-foto" src="fotos/10.jpg" alt="Nós dois sorrindo juntinhos">
+    <h1>Eu te amooo!</h1>
+    <p>Esse site é todinho pra você, mulher mais linda do mundo. Do fundo do meu coração: <strong>eu te amo</strong>. ❤️</p>
+    <a class="seta" href="#carta" aria-label="Rolar para baixo">⌄</a>
+  </section>
+
+  <!-- ===== CARTA ===== -->
+  <section class="carta-wrap" id="carta">
+    <div class="carta">
+      <h2>Pra você, meu amor</h2>
+      <p>Eu fiz esse cantinho na internet só pra dizer uma coisa que eu nunca vou cansar de repetir: <strong>eu te amooo</strong>. Te amo do fundo do meu coração, de um jeito que nem cabe em palavras.</p>
+      <p>Você é a mulher mais linda que eu já vi — por fora e por dentro. Seu sorriso ilumina qualquer lugar, sua risada é a minha música favorita e o seu abraço é o meu lugar preferido no mundo.</p>
+      <p>Com você, tudo fica mais leve: as caretas, as festas, as noites de filme, os dias de skincare, até os momentos mais simples viram as melhores lembranças. Obrigado por ser minha parceira, minha melhor amiga e o meu amor.</p>
+      <p>Aqui embaixo estão alguns pedacinhos da nossa história. E isso é só o começo. 💕</p>
+      <p class="assinatura">Com todo o meu amor, seu ❤️</p>
+    </div>
+  </section>
+
+  <!-- ===== GALERIA ===== -->
+  <section>
+    <h2 class="titulo">Nossos momentos</h2>
+    <p class="subtitulo">Clique em uma foto para ver maior 📸</p>
+    <div class="galeria" id="galeria"></div>
+  </section>
+
+  <!-- ===== ALIANÇAS ===== -->
+  <section class="aliancas">
+    <img src="fotos/18.jpg" alt="Nossas mãos com as alianças">
+    <div>
+      <h2>Nossa promessa 💍</h2>
+      <p>Essas alianças carregam tudo o que eu sinto por você. Cada vez que eu olho pra minha mão, eu lembro que tenho a mulher mais incrível do mundo ao meu lado. E eu quero segurar essa mão pra sempre.</p>
+    </div>
+  </section>
+
+  <!-- ===== MOTIVOS ===== -->
+  <section>
+    <h2 class="titulo">Por que eu te amo</h2>
+    <p class="subtitulo">(só alguns dos infinitos motivos)</p>
+    <div class="motivos">
+      <div class="motivo"><span>😊</span>Seu sorriso, que deixa qualquer dia melhor</div>
+      <div class="motivo"><span>😛</span>Suas caretas e essa linguinha de fora</div>
+      <div class="motivo"><span>🤗</span>O seu abraço, que é a minha casa</div>
+      <div class="motivo"><span>💆‍♂️</span>O jeito que você cuida de mim</div>
+      <div class="motivo"><span>👻</span>Você topar todas as loucuras comigo</div>
+      <div class="motivo"><span>😂</span>A sua risada, a mais linda do universo</div>
+      <div class="motivo"><span>👀</span>Esse olhar que me derrete inteiro</div>
+      <div class="motivo"><span>❤️</span>Simplesmente por você ser você</div>
+    </div>
+  </section>
+
+  <!-- ===== FINAL ===== -->
+  <section class="final">
+    <h2>Eu te amo do fundo do meu coração</h2>
+    <p>Hoje, amanhã e em todos os dias que vierem. Você é o meu amor, a minha vida, a minha pessoa favorita.</p>
+    <button class="botao" id="botao">Clica aqui, meu amor 💌</button>
+    <div id="resposta" aria-live="polite"></div>
+  </section>
+
+  <footer>Feito com muito amor ❤️ só pra você</footer>
+
+  <!-- ===== LIGHTBOX ===== -->
+  <div id="lightbox" role="dialog" aria-modal="true">
+    <button id="fechar" aria-label="Fechar">×</button>
+    <button id="anterior" aria-label="Foto anterior">‹</button>
+    <img id="lb-img" alt="">
+    <p id="lb-legenda"></p>
+    <button id="proxima" aria-label="Próxima foto">›</button>
+  </div>
+
+  <script>
+    // Fotos e legendas
+    const fotos = [
+      ['01.jpg', 'Até o Papai Noel sabe que meu presente é você 🎅'],
+      ['07.jpg', 'O jeito que eu olho pra você diz tudo'],
+      ['13.jpg', 'Beijinho na bochecha mais fofa do mundo'],
+      ['02.jpg', 'Você e essa careta que eu amo'],
+      ['03.jpg', 'Dupla do terror 👻'],
+      ['10.jpg', 'Seu sorriso é o meu favorito'],
+      ['05.jpg', 'Noites inesquecíveis ao seu lado'],
+      ['14.jpg', 'Dois dálmatas apaixonados 🐶'],
+      ['06.jpg', 'A gente sendo a gente 😜'],
+      ['08.jpg', 'Meu lugar favorito: do seu lado'],
+      ['11.jpg', 'Cuidando de mim como ninguém 💆‍♂️'],
+      ['04.jpg', 'Sorrisos que iluminam o escuro'],
+      ['12.jpg', 'Pertinho de você'],
+      ['19.jpg', 'A risada mais linda do universo'],
+      ['15.jpg', 'Essa carinha de quem tá aprontando'],
+      ['16.jpg', 'Meu travesseiro preferido'],
+      ['17.jpg', 'Esse olhar me derrete'],
+      ['09.jpg', 'Bobos juntos, sempre'],
+      ['20.jpg', 'Minha boba favorita 😛'],
+      ['18.jpg', 'Nossas alianças, nossa promessa 💍'],
+    ];
+
+    const galeria = document.getElementById('galeria');
+    fotos.forEach(([arquivo, legenda], i) => {
+      const fig = document.createElement('figure');
+      fig.className = 'polaroid';
+      fig.style.setProperty('--r', ((i % 5) - 2) * 1.3 + 'deg');
+      fig.innerHTML = `<img src="fotos/${arquivo}" alt="${legenda}" loading="lazy"><figcaption>${legenda}</figcaption>`;
+      fig.addEventListener('click', () => abrir(i));
+      galeria.appendChild(fig);
+    });
+
+    // Fotos aparecem ao rolar
+    const obs = new IntersectionObserver(entradas => {
+      entradas.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visivel'); obs.unobserve(e.target); } });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.polaroid').forEach(p => obs.observe(p));
+
+    // Lightbox
+    const lb = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lb-img');
+    const lbLeg = document.getElementById('lb-legenda');
+    let atual = 0;
+    function abrir(i) {
+      atual = (i + fotos.length) % fotos.length;
+      lbImg.src = 'fotos/' + fotos[atual][0];
+      lbImg.alt = fotos[atual][1];
+      lbLeg.textContent = fotos[atual][1];
+      lb.classList.add('aberto');
+    }
+    document.getElementById('fechar').onclick = () => lb.classList.remove('aberto');
+    document.getElementById('anterior').onclick = e => { e.stopPropagation(); abrir(atual - 1); };
+    document.getElementById('proxima').onclick = e => { e.stopPropagation(); abrir(atual + 1); };
+    lb.addEventListener('click', e => { if (e.target === lb) lb.classList.remove('aberto'); });
+    document.addEventListener('keydown', e => {
+      if (!lb.classList.contains('aberto')) return;
+      if (e.key === 'Escape') lb.classList.remove('aberto');
+      if (e.key === 'ArrowLeft') abrir(atual - 1);
+      if (e.key === 'ArrowRight') abrir(atual + 1);
+    });
+
+    // Corações flutuando
+    const fundo = document.getElementById('coracoes');
+    const simbolos = ['❤', '💕', '💖', '💗', '♥'];
+    setInterval(() => {
+      const c = document.createElement('span');
+      c.className = 'coracao';
+      c.textContent = simbolos[Math.floor(Math.random() * simbolos.length)];
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.fontSize = 14 + Math.random() * 22 + 'px';
+      c.style.animationDuration = 6 + Math.random() * 6 + 's';
+      fundo.appendChild(c);
+      setTimeout(() => c.remove(), 12000);
+    }, 500);
+
+    // Botão final
+    const frases = [
+      'Eu te amooo! ❤️',
+      'Te amo do fundo do meu coração 💖',
+      'Você é a mulher mais linda do mundo 😍',
+      'Pra sempre você e eu 💍',
+      'Te amo infinito ♾️❤️',
+    ];
+    let f = 0;
+    document.getElementById('botao').addEventListener('click', e => {
+      document.getElementById('resposta').textContent = frases[f++ % frases.length];
+      for (let i = 0; i < 30; i++) {
+        const h = document.createElement('span');
+        h.className = 'explosao';
+        h.textContent = simbolos[i % simbolos.length];
+        h.style.left = e.clientX + 'px';
+        h.style.top = e.clientY + 'px';
+        const ang = Math.random() * Math.PI * 2, dist = 80 + Math.random() * 200;
+        h.style.setProperty('--x', Math.cos(ang) * dist + 'px');
+        h.style.setProperty('--y', Math.sin(ang) * dist + 'px');
+        document.body.appendChild(h);
+        setTimeout(() => h.remove(), 1400);
+      }
+    });
+  </script>
+</body>
+</html>
