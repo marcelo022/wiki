@@ -11,7 +11,8 @@
     :root {
       --rosa: #ff4d79;
       --rosa-escuro: #c9184a;
-      --creme: #fff5f7;
+      --vinho: #6b0f2b;
+      --verde-olho: #9be15d;
       --texto: #3a0f1d;
     }
     * { box-sizing: border-box; }
@@ -19,201 +20,343 @@
     body {
       margin: 0;
       font-family: 'Poppins', Arial, sans-serif;
-      background: var(--creme);
-      color: var(--texto);
+      color: #fff;
+      background: #0b1026;
       overflow-x: hidden;
     }
 
-    /* Corações flutuando no fundo */
-    #coracoes { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
-    .coracao {
-      position: absolute; bottom: -40px;
-      color: var(--rosa); opacity: .55;
-      animation: subir linear forwards;
+    /* ================= CÉU (muda com a rolagem) ================= */
+    #ceu {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background: linear-gradient(180deg, #0b1026 0%, #1d1450 22%, #4a1b6b 42%, #9c2f78 62%, #ff7aa2 82%, #ffd6e0 100%);
+      background-size: 100% 500%;
+      background-position: 50% 0%;
     }
-    @keyframes subir {
-      to { transform: translateY(-110vh) rotate(25deg); opacity: 0; }
+    #estrelas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+    .estrela {
+      position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff;
+      animation: piscar 3s ease-in-out infinite;
+    }
+    @keyframes piscar { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
+    .cadente {
+      position: absolute; width: 120px; height: 2px;
+      background: linear-gradient(90deg, #fff, transparent);
+      transform: rotate(-25deg); animation: cair 1.2s linear forwards; opacity: .9;
+    }
+    @keyframes cair { to { transform: translate(-500px, 240px) rotate(-25deg); opacity: 0; } }
+    #lua {
+      position: fixed; top: 7vh; right: 8vw; width: 90px; height: 90px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fffbe8, #f3e7b6 60%, #d9c989);
+      box-shadow: 0 0 60px 20px rgba(255, 245, 200, .35);
+      z-index: 0; pointer-events: none;
     }
 
-    section { position: relative; z-index: 1; }
+    #rastro { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
+    .coracao-rastro {
+      position: absolute; color: var(--rosa); font-size: 16px;
+      animation: rastro 1.6s ease-out forwards;
+    }
+    @keyframes rastro { to { transform: translateY(40px) scale(.3) rotate(30deg); opacity: 0; } }
 
-    /* ===== Topo ===== */
+    main, footer { position: relative; z-index: 2; }
+
+    /* ================= DRAGÃO ================= */
+    #dragao-voador {
+      position: fixed; left: 0; top: 0; width: 150px; z-index: 5; pointer-events: none;
+      filter: drop-shadow(0 8px 14px rgba(0,0,0,.35));
+      transition: opacity .6s;
+    }
+    .dragao svg { width: 100%; height: auto; overflow: visible; display: block; }
+    .asa { transform-box: view-box; animation: bater .55s ease-in-out infinite; }
+    .asa-frente { transform-origin: 112px 76px; }
+    .asa-tras { transform-origin: 100px 72px; animation-delay: -.08s; }
+    @keyframes bater {
+      0%,100% { transform: scaleY(1) rotate(0deg); }
+      50% { transform: scaleY(-.35) rotate(-6deg); }
+    }
+    .cauda { transform-box: view-box; transform-origin: 88px 88px; animation: balancar 1.4s ease-in-out infinite; }
+    @keyframes balancar { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+    .coracaozinho { transform-box: fill-box; transform-origin: center; animation: batida 0.9s ease-in-out infinite; }
+    .olho-pisca { transform-box: fill-box; transform-origin: center; animation: piscarOlho 5s infinite; }
+    @keyframes piscarOlho { 0%,94%,100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+
+    /* ================= CORAÇÃO DE PROGRESSO ================= */
+    #medidor {
+      position: fixed; right: 16px; bottom: 16px; z-index: 6; width: 86px; text-align: center;
+      pointer-events: none;
+    }
+    #medidor svg { width: 70px; height: 63px; animation: batida 1.2s ease-in-out infinite; filter: drop-shadow(0 4px 12px rgba(255,77,121,.6)); }
+    #medidor small {
+      display: block; font-size: .68rem; line-height: 1.2; margin-top: 2px;
+      background: rgba(0,0,0,.35); border-radius: 10px; padding: 3px 6px; backdrop-filter: blur(4px);
+    }
+    #medidor b { font-size: .9rem; }
+    @keyframes batida { 0%,100% { transform: scale(1); } 15% { transform: scale(1.15); } 30% { transform: scale(1); } 45% { transform: scale(1.1); } }
+
+    /* ================= TOPO ================= */
     .hero {
-      min-height: 100vh;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; padding: 40px 16px;
-      background: radial-gradient(circle at 50% 30%, #ffd6e0 0%, var(--creme) 70%);
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 60px 16px;
     }
-    .hero-foto {
-      width: min(280px, 70vw); aspect-ratio: 1; border-radius: 50%;
-      object-fit: cover; object-position: center 35%;
-      border: 6px solid #fff; box-shadow: 0 10px 40px rgba(201,24,74,.35);
-      animation: pulsar 2.4s ease-in-out infinite;
+    .coracao-hero { width: min(340px, 82vw); overflow: visible; }
+    .coracao-hero .contorno {
+      fill: none; stroke: var(--rosa); stroke-width: 2.2; stroke-linecap: round;
+      stroke-dasharray: 1; stroke-dashoffset: 1;
+      animation: desenhar 2.4s ease forwards;
+      filter: drop-shadow(0 0 6px #ff4d79);
     }
-    @keyframes pulsar { 0%,100% { transform: scale(1);} 50% { transform: scale(1.04);} }
+    @keyframes desenhar { to { stroke-dashoffset: 0; } }
+    .coracao-hero .foto { opacity: 0; animation: aparecer 1.2s 1.6s ease forwards; }
+    @keyframes aparecer { to { opacity: 1; } }
+    .coracao-hero-wrap { animation: batida 1.6s 3s ease-in-out infinite; }
+
     .hero h1 {
-      font-family: 'Dancing Script', cursive;
-      font-size: clamp(3rem, 12vw, 6.5rem);
-      color: var(--rosa-escuro); margin: 24px 0 0; line-height: 1.05;
+      font-family: 'Dancing Script', cursive; font-weight: 700;
+      font-size: clamp(3.2rem, 13vw, 7rem); margin: 18px 0 0; line-height: 1.05;
+      text-shadow: 0 0 25px rgba(255, 77, 121, .8);
     }
-    .hero p { font-size: clamp(1.05rem, 3.5vw, 1.4rem); max-width: 600px; margin: 14px auto 0; }
-    .seta { margin-top: 40px; font-size: 2rem; color: var(--rosa); text-decoration: none; animation: quicar 1.6s infinite; }
+    .hero h1 span { display: inline-block; opacity: 0; transform: translateY(40px) scale(.5); animation: letra .6s cubic-bezier(.2,1.6,.4,1) forwards; }
+    @keyframes letra { to { opacity: 1; transform: none; } }
+    .hero p { font-size: clamp(1.05rem, 3.6vw, 1.35rem); max-width: 600px; margin: 14px auto 0; opacity: 0; animation: aparecer 1s 3.4s forwards; }
+    .rolar { margin-top: 36px; opacity: 0; animation: aparecer 1s 4s forwards; font-size: .95rem; }
+    .rolar i { display: block; font-style: normal; font-size: 1.8rem; animation: quicar 1.6s infinite; }
     @keyframes quicar { 0%,100% { transform: translateY(0);} 50% { transform: translateY(10px);} }
 
-    /* ===== Carta ===== */
-    .carta-wrap { padding: 60px 16px; display: flex; justify-content: center; }
-    .carta {
-      max-width: 680px; background: #fff; padding: 40px 32px; border-radius: 18px;
-      box-shadow: 0 12px 40px rgba(201,24,74,.15);
-      border-top: 6px solid var(--rosa);
-    }
-    .carta h2 { font-family: 'Dancing Script', cursive; font-size: 2.6rem; color: var(--rosa-escuro); margin: 0 0 12px; }
-    .carta p { line-height: 1.8; font-size: 1.05rem; margin: 0 0 14px; }
-    .carta .assinatura { font-family: 'Dancing Script', cursive; font-size: 1.8rem; text-align: right; color: var(--rosa-escuro); margin: 0; }
+    /* ================= REVELAR AO ROLAR ================= */
+    .revelar { opacity: 0; transform: translateY(50px); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
+    .revelar.visivel { opacity: 1; transform: none; }
 
-    /* ===== Galeria ===== */
-    .titulo { text-align: center; font-family: 'Dancing Script', cursive; font-size: clamp(2.4rem, 8vw, 3.6rem); color: var(--rosa-escuro); margin: 40px 16px 10px; }
-    .subtitulo { text-align: center; margin: 0 16px 30px; opacity: .8; }
-    .galeria {
-      columns: 4 240px; column-gap: 22px;
-      max-width: 1200px; margin: 0 auto; padding: 0 16px 40px;
+    .titulo {
+      text-align: center; font-family: 'Dancing Script', cursive; font-weight: 700;
+      font-size: clamp(2.6rem, 9vw, 4rem); margin: 70px 16px 6px; text-shadow: 0 4px 20px rgba(0,0,0,.35);
     }
+    .subtitulo { text-align: center; margin: 0 16px 34px; opacity: .9; }
+
+    /* ================= CARTA ================= */
+    .carta-wrap { padding: 40px 16px; display: flex; justify-content: center; }
+    .carta {
+      position: relative; max-width: 680px; color: var(--texto);
+      background: #fffaf3; padding: 44px 32px 36px; border-radius: 18px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.4);
+      background-image: repeating-linear-gradient(transparent 0 33px, rgba(201,24,74,.08) 33px 34px);
+    }
+    .carta::before {
+      content: '❤'; position: absolute; top: -26px; left: 50%; transform: translateX(-50%);
+      width: 52px; height: 52px; border-radius: 50%; background: var(--rosa-escuro); color: #fff;
+      display: grid; place-items: center; font-size: 1.5rem; box-shadow: 0 6px 18px rgba(201,24,74,.5);
+    }
+    .carta h2 { font-family: 'Dancing Script', cursive; font-size: 2.6rem; color: var(--rosa-escuro); margin: 0 0 12px; text-align: center; }
+    .carta p { line-height: 1.8; font-size: 1.05rem; margin: 0 0 14px; }
+    .carta .assinatura { font-family: 'Dancing Script', cursive; font-size: 1.9rem; text-align: right; color: var(--rosa-escuro); margin: 0; }
+
+    /* ================= GALERIA ================= */
+    .galeria { columns: 4 230px; column-gap: 24px; max-width: 1200px; margin: 0 auto; padding: 0 16px 30px; }
     .polaroid {
-      break-inside: avoid; margin: 0 0 22px; background: #fff;
-      padding: 10px 10px 14px; border-radius: 6px;
-      box-shadow: 0 6px 20px rgba(0,0,0,.12);
-      cursor: zoom-in; transition: transform .3s, box-shadow .3s;
-      opacity: 0; transform: translateY(30px);
+      break-inside: avoid; margin: 0 0 26px; background: #fff; color: var(--texto);
+      padding: 10px 10px 14px; border-radius: 6px; cursor: zoom-in;
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+      opacity: 0; transform: translateY(60px) rotate(0deg) scale(.9);
+      transition: opacity .8s ease, transform .8s cubic-bezier(.2,1.3,.4,1), box-shadow .3s;
+      position: relative;
     }
     .polaroid.visivel { opacity: 1; transform: rotate(var(--r, 0deg)); }
-    .polaroid:hover { transform: scale(1.04) rotate(0deg); box-shadow: 0 12px 30px rgba(201,24,74,.3); z-index: 2; position: relative; }
+    .polaroid.visivel:hover { transform: scale(1.06) rotate(0deg); box-shadow: 0 16px 40px rgba(255,77,121,.55); z-index: 3; }
+    .polaroid::after {
+      content: '❤'; position: absolute; top: -12px; right: -8px; font-size: 1.6rem; color: var(--rosa);
+      transform: scale(0); transition: transform .3s cubic-bezier(.2,1.8,.4,1);
+    }
+    .polaroid:hover::after { transform: scale(1) rotate(15deg); }
     .polaroid img { width: 100%; display: block; border-radius: 3px; }
-    .polaroid figcaption { font-family: 'Dancing Script', cursive; font-size: 1.35rem; text-align: center; margin-top: 10px; color: var(--texto); }
+    .polaroid figcaption { font-family: 'Dancing Script', cursive; font-size: 1.35rem; text-align: center; margin-top: 10px; }
 
-    /* ===== Alianças ===== */
-    .aliancas {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 36px;
-      padding: 60px 16px; background: linear-gradient(135deg, #ffe3ea, #fff5f7);
+    /* ================= ALIANÇAS ================= */
+    .aliancas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 40px; padding: 60px 16px; }
+    .aliancas .moldura { position: relative; padding: 6px; border-radius: 26px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.4), 0 0 40px rgba(255,77,121,.6); isolation: isolate; }
+    .aliancas img { width: min(340px, 85vw); border-radius: 20px; display: block; position: relative; }
+    .aliancas .moldura::before {
+      content: ''; position: absolute; inset: -60%; z-index: -1;
+      background: conic-gradient(from 0deg, #ff4d79, #ffd166, #ff4d79, #c77dff, #ff4d79);
+      animation: girar 4s linear infinite;
     }
-    .aliancas img { width: min(340px, 85vw); border-radius: 18px; box-shadow: 0 12px 40px rgba(0,0,0,.2); }
-    .aliancas div { max-width: 420px; text-align: center; }
-    .aliancas h2 { font-family: 'Dancing Script', cursive; font-size: 2.8rem; color: var(--rosa-escuro); margin: 0 0 10px; }
-    .aliancas p { font-size: 1.1rem; line-height: 1.7; }
+    @keyframes girar { to { transform: rotate(360deg); } }
+    .aliancas .texto { max-width: 420px; text-align: center; }
+    .aliancas h2 { font-family: 'Dancing Script', cursive; font-size: 3rem; margin: 0 0 10px; text-shadow: 0 4px 20px rgba(0,0,0,.35); }
+    .aliancas p { font-size: 1.1rem; line-height: 1.75; }
 
-    /* ===== Motivos ===== */
-    .motivos { max-width: 1000px; margin: 0 auto; padding: 0 16px 60px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; }
-    .motivo {
-      background: #fff; border-radius: 16px; padding: 22px; text-align: center;
-      box-shadow: 0 6px 20px rgba(201,24,74,.12); font-size: 1rem;
+    /* ================= MOTIVOS (cartas que viram) ================= */
+    .motivos { max-width: 1000px; margin: 0 auto; padding: 0 16px 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; }
+    .motivo { perspective: 900px; height: 170px; cursor: pointer; }
+    .motivo .giro { position: relative; width: 100%; height: 100%; transition: transform .8s cubic-bezier(.2,.9,.3,1.2); transform-style: preserve-3d; }
+    .motivo.virado .giro { transform: rotateY(180deg); }
+    .motivo .lado {
+      position: absolute; inset: 0; border-radius: 18px; backface-visibility: hidden;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 18px;
+      box-shadow: 0 10px 26px rgba(0,0,0,.25);
     }
-    .motivo span { display: block; font-size: 2rem; margin-bottom: 6px; }
+    .motivo .frente { background: linear-gradient(135deg, var(--rosa), var(--rosa-escuro)); color: #fff; }
+    .motivo .frente span { font-size: 2.6rem; }
+    .motivo .frente small { opacity: .9; margin-top: 6px; }
+    .motivo .verso { background: #fff; color: var(--texto); transform: rotateY(180deg); font-size: 1.02rem; }
+    .motivo .verso span { font-size: 2rem; margin-bottom: 6px; }
 
-    /* ===== Final ===== */
+    /* ================= FINAL ================= */
     .final {
-      min-height: 80vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; padding: 60px 16px;
-      background: linear-gradient(180deg, var(--creme), #ffccd8);
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 60px 16px 120px; color: var(--vinho);
     }
-    .final h2 { font-family: 'Dancing Script', cursive; font-size: clamp(2.6rem, 10vw, 5rem); color: var(--rosa-escuro); margin: 0; }
-    .final p { font-size: 1.2rem; max-width: 560px; }
+    .cena-final { position: relative; width: min(420px, 90vw); height: 300px; }
+    .coracao-grande {
+      position: absolute; left: 50%; top: 50%; width: 220px; transform: translate(-50%, -50%);
+      filter: drop-shadow(0 0 30px rgba(255,77,121,.8));
+    }
+    .coracao-grande svg { width: 100%; animation: batida 1.1s ease-in-out infinite; }
+    .dragao-final { position: absolute; width: 170px; left: -10px; top: -30px; animation: orbitar 7s linear infinite; }
+    @keyframes orbitar {
+      0%   { transform: translate(0, 0); }
+      25%  { transform: translate(min(260px, 55vw), 20px); }
+      50%  { transform: translate(min(250px, 52vw), 190px) scaleX(-1); }
+      75%  { transform: translate(-10px, 170px) scaleX(-1); }
+      100% { transform: translate(0, 0); }
+    }
+    .dragao-final.loop { animation: loopao 1.2s ease-in-out; }
+    @keyframes loopao { 0% { transform: translate(120px,90px) rotate(0); } 100% { transform: translate(120px,90px) rotate(-360deg); } }
+
+    .final h2 { font-family: 'Dancing Script', cursive; font-size: clamp(2.6rem, 10vw, 5rem); margin: 10px 0 0; line-height: 1.1; text-shadow: 0 0 20px #fff; }
+    .final p { font-size: 1.15rem; max-width: 560px; }
     .botao {
-      margin-top: 20px; border: none; cursor: pointer;
-      background: var(--rosa); color: #fff; font-family: inherit; font-size: 1.2rem; font-weight: 600;
-      padding: 16px 34px; border-radius: 999px; box-shadow: 0 8px 25px rgba(255,77,121,.5);
-      transition: transform .2s, background .2s;
+      margin-top: 18px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, var(--rosa), var(--rosa-escuro)); color: #fff; font-family: inherit; font-size: 1.2rem; font-weight: 600;
+      padding: 16px 34px; border-radius: 999px; box-shadow: 0 10px 30px rgba(201,24,74,.5);
+      transition: transform .2s; animation: chamar 2s ease-in-out infinite;
     }
-    .botao:hover { transform: scale(1.07); background: var(--rosa-escuro); }
-    #resposta { font-family: 'Dancing Script', cursive; font-size: 2.2rem; color: var(--rosa-escuro); min-height: 3rem; margin-top: 20px; }
+    .botao:hover { transform: scale(1.08); }
+    @keyframes chamar { 0%,100% { box-shadow: 0 10px 30px rgba(201,24,74,.5), 0 0 0 0 rgba(255,77,121,.6); } 50% { box-shadow: 0 10px 30px rgba(201,24,74,.5), 0 0 0 16px rgba(255,77,121,0); } }
+    #resposta { font-family: 'Dancing Script', cursive; font-size: 2.3rem; min-height: 3.2rem; margin-top: 18px; }
+    #resposta.pop { animation: pop .5s cubic-bezier(.2,1.8,.4,1); }
+    @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-    footer { position: relative; z-index: 1; text-align: center; padding: 20px 16px; background: var(--rosa-escuro); color: #fff; font-size: .95rem; }
+    footer { text-align: center; padding: 22px 16px; background: var(--rosa-escuro); color: #fff; font-size: .95rem; }
 
-    /* ===== Lightbox ===== */
+    /* ================= LIGHTBOX ================= */
     #lightbox {
-      position: fixed; inset: 0; background: rgba(30,5,12,.92); z-index: 100;
+      position: fixed; inset: 0; background: rgba(15,5,25,.94); z-index: 100;
       display: none; align-items: center; justify-content: center; flex-direction: column; padding: 16px;
     }
     #lightbox.aberto { display: flex; }
-    #lightbox img { max-width: 100%; max-height: 80vh; border-radius: 10px; }
+    #lightbox img { max-width: 100%; max-height: 80vh; border-radius: 10px; animation: pop .4s ease; }
     #lightbox p { color: #fff; font-family: 'Dancing Script', cursive; font-size: 1.8rem; margin: 14px 0 0; text-align: center; }
-    #lightbox button {
-      position: absolute; background: none; border: none; color: #fff; font-size: 2.6rem; cursor: pointer; padding: 10px 16px;
-    }
+    #lightbox button { position: absolute; background: none; border: none; color: #fff; font-size: 2.6rem; cursor: pointer; padding: 10px 16px; }
     #fechar { top: 10px; right: 10px; }
     #anterior { left: 4px; top: 50%; transform: translateY(-50%); }
     #proxima { right: 4px; top: 50%; transform: translateY(-50%); }
 
-    /* Explosão de corações */
-    .explosao { position: fixed; pointer-events: none; z-index: 200; font-size: 1.6rem; animation: explodir 1.4s ease-out forwards; }
-    @keyframes explodir { to { transform: translate(var(--x), var(--y)) scale(.4); opacity: 0; } }
+    .explosao { position: fixed; pointer-events: none; z-index: 200; font-size: 1.7rem; animation: explodir 1.5s ease-out forwards; }
+    @keyframes explodir { to { transform: translate(var(--x), var(--y)) scale(.4) rotate(var(--g)); opacity: 0; } }
+
+    @media (max-width: 600px) {
+      #dragao-voador { width: 100px; }
+      #lua { width: 60px; height: 60px; }
+      .carta { padding: 40px 20px 30px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
   </style>
 </head>
 <body>
 
-  <div id="coracoes"></div>
+  <div id="ceu"></div>
+  <div id="estrelas"></div>
+  <div id="lua"></div>
+  <div id="rastro"></div>
 
-  <!-- ===== TOPO ===== -->
-  <section class="hero">
-    <img class="hero-foto" src="fotos/10.jpg" alt="Nós dois sorrindo juntinhos">
-    <h1>Eu te amooo!</h1>
-    <p>Esse site é todinho pra você, mulher mais linda do mundo. Do fundo do meu coração: <strong>eu te amo</strong>. ❤️</p>
-    <a class="seta" href="#carta" aria-label="Rolar para baixo">⌄</a>
-  </section>
+  <!-- Dragão que voa enquanto você rola -->
+  <div id="dragao-voador" class="dragao" aria-hidden="true"></div>
 
-  <!-- ===== CARTA ===== -->
-  <section class="carta-wrap" id="carta">
-    <div class="carta">
-      <h2>Pra você, meu amor</h2>
-      <p>Eu fiz esse cantinho na internet só pra dizer uma coisa que eu nunca vou cansar de repetir: <strong>eu te amooo</strong>. Te amo do fundo do meu coração, de um jeito que nem cabe em palavras.</p>
-      <p>Você é a mulher mais linda que eu já vi — por fora e por dentro. Seu sorriso ilumina qualquer lugar, sua risada é a minha música favorita e o seu abraço é o meu lugar preferido no mundo.</p>
-      <p>Com você, tudo fica mais leve: as caretas, as festas, as noites de filme, os dias de skincare, até os momentos mais simples viram as melhores lembranças. Obrigado por ser minha parceira, minha melhor amiga e o meu amor.</p>
-      <p>Aqui embaixo estão alguns pedacinhos da nossa história. E isso é só o começo. 💕</p>
-      <p class="assinatura">Com todo o meu amor, seu ❤️</p>
-    </div>
-  </section>
+  <!-- Coração que vai enchendo com a rolagem -->
+  <div id="medidor" aria-hidden="true">
+    <svg viewBox="0 0 100 90">
+      <defs>
+        <clipPath id="encher"><rect id="nivel" x="0" y="90" width="100" height="90"/></clipPath>
+      </defs>
+      <path d="M50 85 C20 62 2 45 2 26 C2 12 13 2 27 2 C37 2 45 8 50 16 C55 8 63 2 73 2 C87 2 98 12 98 26 C98 45 80 62 50 85Z" fill="rgba(255,255,255,.18)" stroke="#fff" stroke-width="3"/>
+      <path clip-path="url(#encher)" d="M50 85 C20 62 2 45 2 26 C2 12 13 2 27 2 C37 2 45 8 50 16 C55 8 63 2 73 2 C87 2 98 12 98 26 C98 45 80 62 50 85Z" fill="#ff4d79"/>
+    </svg>
+    <small>quanto eu te amo<br><b id="porcento">0%</b></small>
+  </div>
 
-  <!-- ===== GALERIA ===== -->
-  <section>
-    <h2 class="titulo">Nossos momentos</h2>
-    <p class="subtitulo">Clique em uma foto para ver maior 📸</p>
-    <div class="galeria" id="galeria"></div>
-  </section>
+  <main>
+    <!-- ================= TOPO ================= -->
+    <section class="hero">
+      <div class="coracao-hero-wrap">
+        <svg class="coracao-hero" viewBox="-4 -4 108 98">
+          <defs>
+            <clipPath id="formaCoracao">
+              <path d="M50 85 C20 62 2 45 2 26 C2 12 13 2 27 2 C37 2 45 8 50 16 C55 8 63 2 73 2 C87 2 98 12 98 26 C98 45 80 62 50 85Z"/>
+            </clipPath>
+          </defs>
+          <image class="foto" href="fotos/10.jpg" x="-8" y="-6" width="116" height="116" preserveAspectRatio="xMidYMid slice" clip-path="url(#formaCoracao)"/>
+          <path class="contorno" pathLength="1" d="M50 85 C20 62 2 45 2 26 C2 12 13 2 27 2 C37 2 45 8 50 16 C55 8 63 2 73 2 C87 2 98 12 98 26 C98 45 80 62 50 85Z"/>
+        </svg>
+      </div>
+      <h1 id="titulo-hero">Eu te amooo!</h1>
+      <p>Esse site é todinho pra você, mulher mais linda do mundo. Do fundo do meu coração: <strong>eu te amo</strong>. ❤️</p>
+      <div class="rolar">Role devagar e veja o coração encher<i>⌄</i></div>
+    </section>
 
-  <!-- ===== ALIANÇAS ===== -->
-  <section class="aliancas">
-    <img src="fotos/18.jpg" alt="Nossas mãos com as alianças">
-    <div>
-      <h2>Nossa promessa 💍</h2>
-      <p>Essas alianças carregam tudo o que eu sinto por você. Cada vez que eu olho pra minha mão, eu lembro que tenho a mulher mais incrível do mundo ao meu lado. E eu quero segurar essa mão pra sempre.</p>
-    </div>
-  </section>
+    <!-- ================= CARTA ================= -->
+    <section class="carta-wrap">
+      <div class="carta revelar">
+        <h2>Pra você, meu amor</h2>
+        <p>Eu fiz esse cantinho na internet só pra dizer uma coisa que eu nunca vou cansar de repetir: <strong>eu te amooo</strong>. Te amo do fundo do meu coração, de um jeito que nem cabe em palavras.</p>
+        <p>Você é a mulher mais linda que eu já vi — por fora e por dentro. Seu sorriso ilumina qualquer lugar, sua risada é a minha música favorita e o seu abraço é o meu lugar preferido no mundo.</p>
+        <p>Com você, tudo fica mais leve: as caretas, as festas, as noites de filme, os dias de skincare… até os momentos mais simples viram as melhores lembranças. Obrigado por ser minha parceira, minha melhor amiga e o meu amor.</p>
+        <p>E olha quem veio me ajudar a te entregar esse recado: um dragãozinho voando por aí, carregando meu coração pra você. Sei que você ama dragões… então esse aqui é todo seu. 🐉</p>
+        <p class="assinatura">Com todo o meu amor, seu ❤️</p>
+      </div>
+    </section>
 
-  <!-- ===== MOTIVOS ===== -->
-  <section>
-    <h2 class="titulo">Por que eu te amo</h2>
-    <p class="subtitulo">(só alguns dos infinitos motivos)</p>
-    <div class="motivos">
-      <div class="motivo"><span>😊</span>Seu sorriso, que deixa qualquer dia melhor</div>
-      <div class="motivo"><span>😛</span>Suas caretas e essa linguinha de fora</div>
-      <div class="motivo"><span>🤗</span>O seu abraço, que é a minha casa</div>
-      <div class="motivo"><span>💆‍♂️</span>O jeito que você cuida de mim</div>
-      <div class="motivo"><span>👻</span>Você topar todas as loucuras comigo</div>
-      <div class="motivo"><span>😂</span>A sua risada, a mais linda do universo</div>
-      <div class="motivo"><span>👀</span>Esse olhar que me derrete inteiro</div>
-      <div class="motivo"><span>❤️</span>Simplesmente por você ser você</div>
-    </div>
-  </section>
+    <!-- ================= GALERIA ================= -->
+    <section>
+      <h2 class="titulo revelar">Nossos momentos</h2>
+      <p class="subtitulo revelar">Clique em uma foto para ver maior 📸</p>
+      <div class="galeria" id="galeria"></div>
+    </section>
 
-  <!-- ===== FINAL ===== -->
-  <section class="final">
-    <h2>Eu te amo do fundo do meu coração</h2>
-    <p>Hoje, amanhã e em todos os dias que vierem. Você é o meu amor, a minha vida, a minha pessoa favorita.</p>
-    <button class="botao" id="botao">Clica aqui, meu amor 💌</button>
-    <div id="resposta" aria-live="polite"></div>
-  </section>
+    <!-- ================= ALIANÇAS ================= -->
+    <section class="aliancas">
+      <div class="moldura revelar"><img src="fotos/18.jpg" alt="Nossas mãos com as alianças"></div>
+      <div class="texto revelar">
+        <h2>Nossa promessa 💍</h2>
+        <p>Essas alianças carregam tudo o que eu sinto por você. Cada vez que eu olho pra minha mão, eu lembro que tenho a mulher mais incrível do mundo ao meu lado. E eu quero segurar essa mão pra sempre.</p>
+      </div>
+    </section>
 
-  <footer>Feito com muito amor ❤️ só pra você</footer>
+    <!-- ================= MOTIVOS ================= -->
+    <section>
+      <h2 class="titulo revelar">Por que eu te amo</h2>
+      <p class="subtitulo revelar">Toque nas cartinhas pra descobrir 💌</p>
+      <div class="motivos" id="motivos"></div>
+    </section>
 
-  <!-- ===== LIGHTBOX ===== -->
+    <!-- ================= FINAL ================= -->
+    <section class="final" id="final">
+      <div class="cena-final">
+        <div class="coracao-grande">
+          <svg viewBox="0 0 100 90"><path d="M50 85 C20 62 2 45 2 26 C2 12 13 2 27 2 C37 2 45 8 50 16 C55 8 63 2 73 2 C87 2 98 12 98 26 C98 45 80 62 50 85Z" fill="#ff4d79"/><text x="50" y="44" text-anchor="middle" font-family="Dancing Script, cursive" font-size="17" font-weight="700" fill="#fff">Te amo</text></svg>
+        </div>
+        <div class="dragao-final dragao" id="dragao-final" aria-hidden="true"></div>
+      </div>
+      <h2 class="revelar">Eu te amo do fundo do meu coração</h2>
+      <p class="revelar">Hoje, amanhã e em todos os dias que vierem. Você é o meu amor, a minha vida, a minha pessoa favorita.</p>
+      <button class="botao" id="botao">Clica aqui, meu amor 💌</button>
+      <div id="resposta" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer>Feito com muito amor ❤️ (e uma ajudinha de um dragão) só pra você</footer>
+
+  <!-- ================= LIGHTBOX ================= -->
   <div id="lightbox" role="dialog" aria-modal="true">
     <button id="fechar" aria-label="Fechar">×</button>
     <button id="anterior" aria-label="Foto anterior">‹</button>
@@ -223,7 +366,76 @@
   </div>
 
   <script>
-    // Fotos e legendas
+    const IMG = n => 'fotos/' + n;
+
+    /* ---------- Dragão (dragãozinho original, olhando para a direita) ---------- */
+    const DRAGAO = `
+    <svg viewBox="0 0 220 150">
+      <g class="asa asa-tras">
+        <path d="M100 72 C82 22 44 6 12 14 C32 28 36 40 30 52 C46 48 56 56 56 66 C70 60 86 64 100 80 Z" fill="#4a3a7a"/>
+      </g>
+      <g class="cauda">
+        <path d="M90 82 C62 86 36 92 10 90 C36 100 62 100 92 96 Z" fill="#33275c"/>
+        <path d="M12 91 C4 84 -6 86 -6 93 C-6 99 2 101 12 91 Z" fill="#ff6f9f"/>
+      </g>
+      <ellipse cx="112" cy="90" rx="40" ry="21" fill="#33275c"/>
+      <ellipse cx="116" cy="97" rx="26" ry="11" fill="#ff9ec0" opacity=".85"/>
+      <rect x="96" y="100" width="11" height="18" rx="5" fill="#33275c"/>
+      <rect x="124" y="100" width="11" height="18" rx="5" fill="#33275c"/>
+      <path d="M128 76 C136 66 144 64 150 68 L152 92 C142 98 132 98 126 94 Z" fill="#33275c"/>
+      <path d="M138 50 C132 40 132 32 138 26 C138 36 142 42 146 46 Z" fill="#ffd27a"/>
+      <path d="M152 45 C150 34 154 26 161 22 C158 32 160 38 162 43 Z" fill="#ffd27a"/>
+      <path d="M100 70 L106 62 L110 70 M114 69 L120 61 L124 70" fill="#ff9ec0"/>
+      <circle cx="151" cy="66" r="23" fill="#33275c"/>
+      <ellipse cx="170" cy="73" rx="17" ry="13" fill="#33275c"/>
+      <g class="olho-pisca">
+        <ellipse cx="159" cy="62" rx="8.5" ry="9.5" fill="#ffc94d"/>
+        <ellipse cx="161" cy="62.5" rx="2.4" ry="6.5" fill="#0d0f14"/>
+        <circle cx="156" cy="58" r="2.2" fill="#fff"/>
+      </g>
+      <circle cx="181" cy="69" r="1.4" fill="#444"/>
+      <path d="M166 81 Q175 86 184 78" stroke="#4a4f5c" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <ellipse cx="146" cy="76" rx="5" ry="3" fill="#ff6f91" opacity=".35"/>
+      <g class="asa asa-frente">
+        <path d="M112 76 C100 16 62 -6 30 4 C50 20 56 32 52 44 C66 40 76 48 76 58 C90 54 100 62 112 84 Z" fill="#5b4a92" stroke="#7a68b5" stroke-width="1.5"/>
+        <path d="M110 74 L52 44 M108 72 L76 58 M110 72 L40 12" stroke="#ff9ec0" stroke-width="1.4" fill="none"/>
+      </g>
+      <g class="coracaozinho">
+        <path d="M204 82 C194 75 188 70 188 64 C188 59 192 56 196 56 C199 56 202 58 204 61 C206 58 209 56 212 56 C216 56 220 59 220 64 C220 70 214 75 204 82 Z" fill="#ff4d79"/>
+      </g>
+    </svg>`;
+    document.getElementById('dragao-voador').innerHTML = DRAGAO;
+    document.getElementById('dragao-final').innerHTML = DRAGAO;
+
+    /* ---------- Estrelas ---------- */
+    const ceuEstrelas = document.getElementById('estrelas');
+    for (let i = 0; i < 140; i++) {
+      const s = document.createElement('div');
+      s.className = 'estrela';
+      s.style.left = Math.random() * 100 + 'vw';
+      s.style.top = Math.random() * 100 + 'vh';
+      const t = Math.random() < .15 ? 3 : 2;
+      s.style.width = s.style.height = t + 'px';
+      s.style.animationDelay = -Math.random() * 3 + 's';
+      s.style.animationDuration = 2 + Math.random() * 3 + 's';
+      ceuEstrelas.appendChild(s);
+    }
+    setInterval(() => {
+      if (progresso() > .5) return;
+      const c = document.createElement('div');
+      c.className = 'cadente';
+      c.style.left = 40 + Math.random() * 60 + 'vw';
+      c.style.top = Math.random() * 40 + 'vh';
+      ceuEstrelas.appendChild(c);
+      setTimeout(() => c.remove(), 1300);
+    }, 3500);
+
+    /* ---------- Título com letras pulando ---------- */
+    const h1 = document.getElementById('titulo-hero');
+    h1.innerHTML = [...h1.textContent].map((l, i) =>
+      `<span style="animation-delay:${2 + i * 0.07}s">${l === ' ' ? '&nbsp;' : l}</span>`).join('');
+
+    /* ---------- Galeria ---------- */
     const fotos = [
       ['01.jpg', 'Até o Papai Noel sabe que meu presente é você 🎅'],
       ['07.jpg', 'O jeito que eu olho pra você diz tudo'],
@@ -246,83 +458,168 @@
       ['20.jpg', 'Minha boba favorita 😛'],
       ['18.jpg', 'Nossas alianças, nossa promessa 💍'],
     ];
-
     const galeria = document.getElementById('galeria');
     fotos.forEach(([arquivo, legenda], i) => {
       const fig = document.createElement('figure');
-      fig.className = 'polaroid';
-      fig.style.setProperty('--r', ((i % 5) - 2) * 1.3 + 'deg');
-      fig.innerHTML = `<img src="fotos/${arquivo}" alt="${legenda}" loading="lazy"><figcaption>${legenda}</figcaption>`;
+      fig.className = 'polaroid revelar-foto';
+      fig.style.setProperty('--r', ((i % 5) - 2) * 1.5 + 'deg');
+      fig.style.transitionDelay = (i % 4) * 0.08 + 's';
+      fig.innerHTML = `<img src="${IMG(arquivo)}" alt="${legenda}" loading="lazy"><figcaption>${legenda}</figcaption>`;
       fig.addEventListener('click', () => abrir(i));
       galeria.appendChild(fig);
     });
 
-    // Fotos aparecem ao rolar
+    /* ---------- Motivos ---------- */
+    const motivos = [
+      ['😊', 'Seu sorriso, que deixa qualquer dia melhor'],
+      ['😛', 'Suas caretas e essa linguinha de fora'],
+      ['🤗', 'O seu abraço, que é a minha casa'],
+      ['💆‍♂️', 'O jeito que você cuida de mim'],
+      ['👻', 'Você topar todas as loucuras comigo'],
+      ['😂', 'A sua risada, a mais linda do universo'],
+      ['👀', 'Esse olhar que me derrete inteiro'],
+      ['🐉', 'Você ser fofa igual um dragãozinho'],
+      ['💍', 'Porque eu quero você pra sempre'],
+      ['❤️', 'Simplesmente por você ser você'],
+    ];
+    const caixaMotivos = document.getElementById('motivos');
+    motivos.forEach(([emoji, texto], i) => {
+      const m = document.createElement('div');
+      m.className = 'motivo revelar';
+      m.style.transitionDelay = (i % 4) * 0.1 + 's';
+      m.innerHTML = `<div class="giro">
+          <div class="lado frente"><span>💌</span><small>Motivo nº ${i + 1}</small></div>
+          <div class="lado verso"><span>${emoji}</span>${texto}</div>
+        </div>`;
+      m.addEventListener('click', () => m.classList.toggle('virado'));
+      caixaMotivos.appendChild(m);
+    });
+
+    /* ---------- Revelar ao rolar ---------- */
     const obs = new IntersectionObserver(entradas => {
       entradas.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visivel'); obs.unobserve(e.target); } });
-    }, { threshold: 0.1 });
-    document.querySelectorAll('.polaroid').forEach(p => obs.observe(p));
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.revelar, .polaroid').forEach(el => obs.observe(el));
 
-    // Lightbox
+    /* ---------- Lightbox ---------- */
     const lb = document.getElementById('lightbox');
     const lbImg = document.getElementById('lb-img');
     const lbLeg = document.getElementById('lb-legenda');
     let atual = 0;
     function abrir(i) {
       atual = (i + fotos.length) % fotos.length;
-      lbImg.src = 'fotos/' + fotos[atual][0];
+      lbImg.src = IMG(fotos[atual][0]);
       lbImg.alt = fotos[atual][1];
       lbLeg.textContent = fotos[atual][1];
       lb.classList.add('aberto');
     }
-    document.getElementById('fechar').onclick = () => lb.classList.remove('aberto');
+    const fechar = () => lb.classList.remove('aberto');
+    document.getElementById('fechar').onclick = fechar;
     document.getElementById('anterior').onclick = e => { e.stopPropagation(); abrir(atual - 1); };
     document.getElementById('proxima').onclick = e => { e.stopPropagation(); abrir(atual + 1); };
-    lb.addEventListener('click', e => { if (e.target === lb) lb.classList.remove('aberto'); });
+    lb.addEventListener('click', e => { if (e.target === lb) fechar(); });
     document.addEventListener('keydown', e => {
       if (!lb.classList.contains('aberto')) return;
-      if (e.key === 'Escape') lb.classList.remove('aberto');
+      if (e.key === 'Escape') fechar();
       if (e.key === 'ArrowLeft') abrir(atual - 1);
       if (e.key === 'ArrowRight') abrir(atual + 1);
     });
 
-    // Corações flutuando
-    const fundo = document.getElementById('coracoes');
-    const simbolos = ['❤', '💕', '💖', '💗', '♥'];
-    setInterval(() => {
-      const c = document.createElement('span');
-      c.className = 'coracao';
-      c.textContent = simbolos[Math.floor(Math.random() * simbolos.length)];
-      c.style.left = Math.random() * 100 + 'vw';
-      c.style.fontSize = 14 + Math.random() * 22 + 'px';
-      c.style.animationDuration = 6 + Math.random() * 6 + 's';
-      fundo.appendChild(c);
-      setTimeout(() => c.remove(), 12000);
-    }, 500);
+    /* ---------- Rolagem: céu, coração-medidor e dragão ---------- */
+    function progresso() {
+      const h = document.documentElement.scrollHeight - innerHeight;
+      return h > 0 ? Math.min(1, Math.max(0, scrollY / h)) : 0;
+    }
+    const ceu = document.getElementById('ceu');
+    const lua = document.getElementById('lua');
+    const nivel = document.getElementById('nivel');
+    const porcento = document.getElementById('porcento');
+    const medidorSvg = document.querySelector('#medidor svg');
+    const dragao = document.getElementById('dragao-voador');
+    const rastro = document.getElementById('rastro');
+    const finalSec = document.getElementById('final');
 
-    // Botão final
+    let pos = { x: innerWidth * 0.1, y: innerHeight * 0.6 }, dir = 1, ultimoRastro = 0, ultimoScroll = scrollY;
+
+    function quadro(t) {
+      const p = progresso();
+
+      // céu vai do anoitecer ao rosa
+      ceu.style.backgroundPosition = `50% ${p * 100}%`;
+      ceuEstrelas.style.opacity = Math.max(0, 1 - p * 1.6);
+      lua.style.opacity = Math.max(0, 1 - p * 2);
+      lua.style.transform = `translateY(${p * 200}px)`;
+
+      // coração enchendo
+      nivel.setAttribute('y', 90 - 90 * p);
+      porcento.textContent = p > 0.985 ? '∞ ❤️' : Math.round(p * 100) + '%';
+      medidorSvg.style.animationDuration = (1.3 - p * 0.75) + 's';
+
+      // dragão voando em zigue-zague conforme rola
+      const w = dragao.offsetWidth, W = innerWidth, H = innerHeight;
+      const alvoX = (W - w) * (0.5 + 0.44 * Math.sin(p * Math.PI * 5 - Math.PI / 2));
+      const alvoY = H * 0.12 + H * 0.5 * (0.5 + 0.5 * Math.sin(p * Math.PI * 7)) + Math.sin(t / 380) * 10;
+      const dx = alvoX - pos.x, dy = alvoY - pos.y;
+      pos.x += dx * 0.06; pos.y += dy * 0.06;
+      if (Math.abs(dx) > 3) dir = dx > 0 ? 1 : -1;
+      const incl = Math.max(-18, Math.min(18, dy * 0.25));
+      dragao.style.transform = `translate(${pos.x}px, ${pos.y}px) scaleX(${dir}) rotate(${incl}deg)`;
+
+      // some quando chega no final (lá tem o dragão do coração grande)
+      const rf = finalSec.getBoundingClientRect();
+      dragao.style.opacity = rf.top < H * 0.55 ? 0 : 1;
+
+      // rastro de coraçõezinhos enquanto rola
+      if (Math.abs(scrollY - ultimoScroll) > 4 && t - ultimoRastro > 70 && dragao.style.opacity !== '0') {
+        const c = document.createElement('span');
+        c.className = 'coracao-rastro';
+        c.textContent = ['❤', '💕', '💖'][Math.floor(Math.random() * 3)];
+        c.style.left = (pos.x + (dir > 0 ? 10 : w - 20)) + 'px';
+        c.style.top = (pos.y + w * 0.45) + 'px';
+        rastro.appendChild(c);
+        setTimeout(() => c.remove(), 1600);
+        ultimoRastro = t;
+      }
+      ultimoScroll = scrollY;
+      requestAnimationFrame(quadro);
+    }
+    requestAnimationFrame(quadro);
+
+    /* ---------- Botão final ---------- */
     const frases = [
       'Eu te amooo! ❤️',
       'Te amo do fundo do meu coração 💖',
       'Você é a mulher mais linda do mundo 😍',
       'Pra sempre você e eu 💍',
+      'Você é o meu dragãozinho favorito 🐉❤️',
       'Te amo infinito ♾️❤️',
     ];
     let f = 0;
-    document.getElementById('botao').addEventListener('click', e => {
-      document.getElementById('resposta').textContent = frases[f++ % frases.length];
-      for (let i = 0; i < 30; i++) {
+    const resposta = document.getElementById('resposta');
+    const dragaoFinal = document.getElementById('dragao-final');
+    function explodir(x, y, n) {
+      const simb = ['❤', '💕', '💖', '💗', '💘', '✨'];
+      for (let i = 0; i < n; i++) {
         const h = document.createElement('span');
         h.className = 'explosao';
-        h.textContent = simbolos[i % simbolos.length];
-        h.style.left = e.clientX + 'px';
-        h.style.top = e.clientY + 'px';
-        const ang = Math.random() * Math.PI * 2, dist = 80 + Math.random() * 200;
+        h.textContent = simb[i % simb.length];
+        h.style.left = x + 'px'; h.style.top = y + 'px';
+        const ang = Math.random() * Math.PI * 2, dist = 90 + Math.random() * 240;
         h.style.setProperty('--x', Math.cos(ang) * dist + 'px');
         h.style.setProperty('--y', Math.sin(ang) * dist + 'px');
+        h.style.setProperty('--g', (Math.random() * 120 - 60) + 'deg');
         document.body.appendChild(h);
-        setTimeout(() => h.remove(), 1400);
+        setTimeout(() => h.remove(), 1500);
       }
+    }
+    document.getElementById('botao').addEventListener('click', e => {
+      resposta.textContent = frases[f++ % frases.length];
+      resposta.classList.remove('pop'); void resposta.offsetWidth; resposta.classList.add('pop');
+      explodir(e.clientX, e.clientY, 36);
+      const r = document.querySelector('.coracao-grande').getBoundingClientRect();
+      explodir(r.left + r.width / 2, r.top + r.height / 2, 24);
+      dragaoFinal.classList.add('loop');
+      setTimeout(() => dragaoFinal.classList.remove('loop'), 1200);
     });
   </script>
 </body>
