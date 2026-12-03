@@ -671,34 +671,101 @@ buildTower();
    PERSONAGEM
    ===================================================================== */
 function buildCharacter() {
+  // Personagem chibi: cabeça grande, olhos expressivos, gorro com hélice, cachecol e mochila.
+  // Materiais "toon" (sombreamento em 2 tons) + contorno escuro = visual de desenho animado.
+  const toon = c => new THREE.MeshToonMaterial({ color: c });
+  const M = {
+    skin: toon(0xffd3b0), hoodie: toon(0xff7a2f), hoodieDark: toon(0xd9561a), shorts: toon(0x2f3a8f),
+    shoe: toon(0xff3d6e), sole: toon(0xffffff), glove: toon(0xffffff), hair: toon(0x6b3b22),
+    hat: toon(0x3aa0ff), band: toon(0xffd23f), scarf: toon(0xe8304f), bag: toon(0x47c96b), bagDark: toon(0x2e9a4e),
+    white: new THREE.MeshBasicMaterial({ color: 0xffffff }), iris: toon(0x3b2a7a), pupil: new THREE.MeshBasicMaterial({ color: 0x120a24 }),
+    brow: toon(0x4a2715), cheek: new THREE.MeshBasicMaterial({ color: 0xff8fa3, transparent: true, opacity: 0.75 }), mouth: toon(0x7a1430),
+  };
+  const outlineMat = new THREE.MeshBasicMaterial({ color: 0x1d1035, side: THREE.BackSide });
+  const part = (geo, m, parent, x = 0, y = 0, z = 0, outline = 0) => {
+    const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o);
+    if (outline) { const ol = new THREE.Mesh(geo, outlineMat); ol.scale.setScalar(1 + outline); o.add(ol); }
+    return o;
+  };
+  const sph = (r, w = 16, h = 12) => new THREE.SphereGeometry(r, w, h);
+
   const root = new THREE.Group();
   const pivot = new THREE.Group(); pivot.position.y = 0.8; root.add(pivot);
-  const bodyMat = mat(0xff7a2f), dark = mat(0x2e2a4f), white = mat(0xffffff), blue = mat(0x3aa0ff);
-  const body = mesh(new THREE.CapsuleGeometry(0.42, 0.6, 3, 10), bodyMat); pivot.add(body);
-  const belly = mesh(new THREE.SphereGeometry(0.3, 8, 6), mat(0xffc59a), false); belly.scale.set(1, 1.1, 0.5); belly.position.set(0, -0.12, 0.3); pivot.add(belly);
+
+  // ---- pernas + tênis ----
+  const leg = (side) => {
+    const p = new THREE.Group(); p.position.set(side * 0.13, -0.42, 0); pivot.add(p);
+    part(new THREE.CapsuleGeometry(0.085, 0.14, 4, 10), M.skin, p, 0, -0.15, 0, 0.12);
+    part(new THREE.CylinderGeometry(0.125, 0.115, 0.15, 14), M.shorts, p, 0, -0.03, 0, 0.08);
+    const shoe = part(sph(0.13), M.shoe, p, 0, -0.29, 0.05, 0.1); shoe.scale.set(0.85, 0.55, 1.25);
+    const sole = part(new THREE.CylinderGeometry(0.115, 0.12, 0.04, 14), M.sole, p, 0, -0.335, 0.05); sole.scale.z = 1.35;
+    const lace = part(new THREE.BoxGeometry(0.1, 0.02, 0.04), M.sole, p, 0, -0.235, 0.12); lace.rotation.x = -0.5;
+    return p;
+  };
+  const legL = leg(1), legR = leg(-1);
+
+  // ---- corpo (moletom + short) ----
+  part(new THREE.CylinderGeometry(0.245, 0.27, 0.1, 18), M.shorts, pivot, 0, -0.36, 0, 0.06);
+  const torso = part(sph(0.3, 20, 14), M.hoodie, pivot, 0, -0.12, 0, 0.05); torso.scale.set(1, 1.05, 0.82);
+  const pocket = part(new THREE.BoxGeometry(0.3, 0.12, 0.06), M.hoodieDark, pivot, 0, -0.23, 0.22); pocket.rotation.x = 0.25;
+  part(new THREE.BoxGeometry(0.025, 0.26, 0.03), M.hoodieDark, pivot, 0, -0.04, 0.245).rotation.x = -0.12;
+  // cachecol
+  const scarf = part(new THREE.TorusGeometry(0.19, 0.075, 10, 20), M.scarf, pivot, 0, 0.16, 0, 0.08); scarf.rotation.x = Math.PI / 2;
+  const scarfTail = new THREE.Group(); scarfTail.position.set(0.1, 0.16, -0.2); pivot.add(scarfTail);
+  const t1 = part(new THREE.BoxGeometry(0.13, 0.32, 0.04), M.scarf, scarfTail, 0, -0.16, 0, 0.1);
+  const t2 = part(new THREE.BoxGeometry(0.13, 0.05, 0.045), M.band, t1, 0, -0.12, 0);
+  // mochila
+  const bag = new THREE.Group(); bag.position.set(0, -0.08, -0.27); pivot.add(bag);
+  part(new THREE.BoxGeometry(0.38, 0.4, 0.18), M.bag, bag, 0, 0, 0, 0.06);
+  part(new THREE.BoxGeometry(0.4, 0.14, 0.2), M.bagDark, bag, 0, 0.15, 0);
+  part(new THREE.BoxGeometry(0.22, 0.12, 0.06), M.bagDark, bag, 0, -0.08, -0.1);
+  for (const s of [-1, 1]) { const st = part(new THREE.BoxGeometry(0.06, 0.42, 0.03), M.bagDark, pivot, s * 0.15, -0.05, 0.235); st.rotation.x = -0.15; }
+
+  // ---- braços + luvas ----
+  const arm = (side) => {
+    const p = new THREE.Group(); p.position.set(side * 0.31, 0.08, 0); pivot.add(p);
+    part(new THREE.CapsuleGeometry(0.075, 0.18, 4, 10), M.hoodie, p, 0, -0.15, 0, 0.12);
+    part(new THREE.CylinderGeometry(0.085, 0.085, 0.05, 12), M.hoodieDark, p, 0, -0.27, 0);
+    part(sph(0.088), M.glove, p, 0, -0.34, 0, 0.12);
+    return p;
+  };
+  const armL = arm(1), armR = arm(-1);
+
+  // ---- cabeça ----
+  const head = new THREE.Group(); head.position.y = 0.6; pivot.add(head);
+  part(sph(0.4, 24, 18), M.skin, head, 0, 0, 0, 0.04);
+  for (const s of [-1, 1]) part(sph(0.075, 10, 8), M.skin, head, s * 0.39, -0.03, 0, 0.1);
+  // cabelo saindo do gorro
+  const tuft = (x, y, z, rx, rz, s = 1) => { const c = part(new THREE.ConeGeometry(0.07 * s, 0.2 * s, 6), M.hair, head, x, y, z); c.rotation.set(rx, 0, rz); };
+  tuft(-0.2, 0.17, 0.31, 2.75, 0.45, 0.8); tuft(-0.07, 0.19, 0.36, 2.85, 0.15, 0.9); tuft(0.07, 0.19, 0.36, 2.85, -0.1, 0.85); tuft(0.2, 0.17, 0.31, 2.75, -0.45, 0.8);
+  tuft(0.36, 0.08, -0.05, 0.2, -2.2); tuft(-0.36, 0.08, -0.05, 0.2, 2.2); tuft(0.15, 0.08, -0.37, -2.3, -0.4); tuft(-0.12, 0.06, -0.38, -2.4, 0.4); tuft(0.0, -0.02, -0.4, -2.6, 0);
+  // gorro com hélice
+  const hat = part(new THREE.SphereGeometry(0.425, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), M.hat, head, 0, 0.2, -0.02, 0.04); hat.scale.y = 0.72; hat.rotation.x = -0.18;
+  const band = part(new THREE.TorusGeometry(0.41, 0.045, 8, 28), M.band, head, 0, 0.21, -0.03); band.rotation.x = Math.PI / 2 - 0.18;
+  part(new THREE.CylinderGeometry(0.03, 0.04, 0.16, 8), M.brow, head, 0, 0.53, -0.1);
+  const prop = new THREE.Group(); prop.position.set(0, 0.61, -0.1); head.add(prop);
+  part(sph(0.045, 8, 6), M.band, prop);
+  for (const [c, r] of [[M.band, 0], [M.scarf, Math.PI / 2]]) { const b = part(new THREE.BoxGeometry(0.62, 0.025, 0.1), c, prop); b.rotation.y = r; b.rotation.x = 0.15; }
   // rosto
-  const face = new THREE.Group(); face.position.set(0, 0.32, 0.33); pivot.add(face);
-  const eyes = [];
-  for (const k of [-1, 1]) {
-    const e = mesh(new THREE.SphereGeometry(0.12, 8, 6), white, false); e.position.set(k * 0.15, 0.03, 0.03); e.scale.z = 0.7; face.add(e);
-    const p = mesh(new THREE.SphereGeometry(0.06, 6, 5), dark, false); p.position.set(k * 0.15, 0.03, 0.12); face.add(p); eyes.push(p);
+  const eyes = [], irises = [];
+  for (const s of [-1, 1]) {
+    const e = new THREE.Group(); e.position.set(s * 0.145, -0.01, 0.335); e.rotation.y = s * 0.3; head.add(e);
+    const w = part(sph(0.1, 16, 12), M.white, e); w.scale.set(0.85, 1.15, 0.45);
+    const ir = new THREE.Group(); ir.position.z = 0.035; e.add(ir);
+    const i1 = part(sph(0.066, 14, 10), M.iris, ir); i1.scale.z = 0.5;
+    const i2 = part(sph(0.036, 10, 8), M.pupil, ir, 0, 0, 0.018); i2.scale.z = 0.5;
+    part(sph(0.022, 8, 6), M.white, ir, 0.025, 0.03, 0.04);
+    part(sph(0.011, 6, 5), M.white, ir, -0.02, -0.025, 0.04);
+    eyes.push(e); irises.push(ir);
   }
-  const mouth = mesh(new THREE.SphereGeometry(0.1, 8, 6), mat(0x5a1020), false); mouth.position.set(0, -0.17, 0.08); mouth.scale.set(1, 0.35, 0.4); face.add(mouth);
-  // chapéu com hélice
-  const hat = mesh(new THREE.SphereGeometry(0.4, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), blue); hat.position.y = 0.6; hat.scale.y = 0.6; pivot.add(hat);
-  const stick = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 5), dark); stick.position.y = 0.95; pivot.add(stick);
-  const prop = new THREE.Group(); prop.position.y = 1.06; pivot.add(prop);
-  const b1 = mesh(new THREE.BoxGeometry(0.7, 0.03, 0.12), mat(0xffd23f)); prop.add(b1);
-  const b2 = mesh(new THREE.BoxGeometry(0.7, 0.03, 0.12), mat(0xff4d6d)); b2.rotation.y = Math.PI / 2; prop.add(b2);
-  // braços e pernas
-  const limb = (r, l, m) => { const p = new THREE.Group(); const x = mesh(new THREE.CapsuleGeometry(r, l, 2, 6), m); x.position.y = -(l / 2 + r * 0.6); p.add(x); return p; };
-  const armL = limb(0.1, 0.3, bodyMat), armR = limb(0.1, 0.3, bodyMat);
-  armL.position.set(0.44, 0.05, 0); armR.position.set(-0.44, 0.05, 0); pivot.add(armL, armR);
-  const legL = limb(0.13, 0.16, dark), legR = limb(0.13, 0.16, dark);
-  legL.position.set(0.18, -0.48, 0); legR.position.set(-0.18, -0.48, 0); pivot.add(legL, legR);
-  root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  const brows = [-1, 1].map(s => { const b = part(new THREE.BoxGeometry(0.12, 0.028, 0.03), M.brow, head, s * 0.15, 0.115, 0.365); b.rotation.y = s * 0.3; return b; });
+  for (const s of [-1, 1]) { const c = part(sph(0.06, 10, 8), M.cheek, head, s * 0.24, -0.11, 0.3); c.scale.set(1, 0.6, 0.3); c.rotation.y = s * 0.6; c.castShadow = false; }
+  part(sph(0.035, 8, 6), M.skin, head, 0, -0.06, 0.4, 0.15);
+  const mouth = part(sph(0.075, 12, 8), M.mouth, head, 0, -0.17, 0.355); mouth.scale.set(1, 0.35, 0.4);
+  const smile = part(new THREE.TorusGeometry(0.065, 0.016, 6, 14, Math.PI), M.mouth, head, 0, -0.14, 0.37); smile.rotation.set(-0.35, 0, Math.PI);
+
   scene.add(root);
-  return { root, pivot, armL, armR, legL, legR, mouth, prop, eyes, phase: 0, tumble: 0 };
+  return { root, pivot, head, armL, armR, legL, legR, mouth, smile, prop, eyes, irises, brows, scarfTail, bag, phase: 0, tumble: 0, blinkT: 2 };
 }
 const CH = buildCharacter();
 
@@ -1362,9 +1429,42 @@ function animateCharacter(dt, t) {
   CH.armL.rotation.x = damp(CH.armL.rotation.x, armLx, r, dt); CH.armR.rotation.x = damp(CH.armR.rotation.x, armRx, r, dt);
   CH.armL.rotation.z = damp(CH.armL.rotation.z, armLz, r, dt); CH.armR.rotation.z = damp(CH.armR.rotation.z, armRz, r, dt);
   CH.mouth.scale.y = damp(CH.mouth.scale.y, mouth, 14, dt);
-  // olhinhos olhando para a direção do vento / invertidos ficam vesgos
-  const ex = fx.invertT > 0 ? Math.sin(t * 8) * 0.03 : 0;
-  CH.eyes[0].position.x = -0.15 + ex; CH.eyes[1].position.x = 0.15 - ex;
+  CH.mouth.scale.x = damp(CH.mouth.scale.x, mouth > 0.8 ? 0.8 : 1, 14, dt);
+  CH.smile.visible = mouth < 0.5; CH.mouth.visible = !CH.smile.visible;
+
+  // --- expressões ---
+  // sobrancelhas: 0 = normal, + = preocupado (invertido/caindo), - = bravo (empurrado/estatelado)
+  let browTilt = 0, browUp = 0;
+  if (fx.splatT > 0 || fx.knockT > 0) browTilt = -0.45;
+  else if (falling || fx.comeco) { browTilt = 0.35; browUp = 0.04; }
+  else if (fx.invertT > 0) browTilt = 0.4 + Math.sin(t * 6) * 0.1;
+  CH.brows.forEach((b, i) => {
+    const s = i === 0 ? -1 : 1;
+    b.rotation.z = damp(b.rotation.z, -s * browTilt, 12, dt);
+    b.position.y = damp(b.position.y, 0.115 + browUp, 12, dt);
+  });
+  // piscar
+  CH.blinkT -= dt;
+  let eyeY = 1;
+  if (CH.blinkT < 0.12) eyeY = 0.1;
+  if (CH.blinkT < 0) CH.blinkT = 1.8 + Math.random() * 3;
+  if (fx.splatT > 0) eyeY = 0.15;              // olhos espremidos de dor
+  else if (falling || fx.comeco) eyeY = 1.25;  // olhos arregalados
+  CH.eyes.forEach(e => { e.scale.y = damp(e.scale.y, eyeY, 30, dt); });
+  // pupilas: vesgas quando invertido, tremendo quando cai
+  const cross = fx.invertT > 0 ? 0.025 + Math.sin(t * 8) * 0.015 : 0;
+  const jitter = falling ? (Math.random() - 0.5) * 0.02 : 0;
+  CH.irises[0].position.x = cross + jitter; CH.irises[1].position.x = -cross + jitter;
+  CH.irises[0].position.y = CH.irises[1].position.y = falling ? 0.02 : 0;
+  // cabeça balança ao andar, cachecol e mochila acompanham
+  const bob = P.grounded ? Math.abs(Math.sin(CH.phase)) * Math.min(1, hs / 6) : 0;
+  CH.head.position.y = 0.6 + bob * 0.035 + (hs < 0.5 && P.grounded ? Math.sin(t * 2) * 0.008 : 0);
+  CH.head.rotation.z = damp(CH.head.rotation.z, P.grounded ? Math.sin(CH.phase) * 0.06 * Math.min(1, hs / 6) : 0, 10, dt);
+  CH.head.rotation.x = damp(CH.head.rotation.x, falling ? -0.25 : (P.grounded ? 0 : 0.12), 8, dt);
+  const flap = Math.min(1, (hs + Math.abs(P.vel.y) * 0.5) / 10);
+  CH.scarfTail.rotation.x = -0.25 - flap * 1.0 + Math.sin(t * (8 + flap * 14)) * (0.08 + flap * 0.18);
+  CH.scarfTail.rotation.z = Math.sin(t * 5.3) * 0.1 * flap;
+  CH.bag.position.y = -0.08 + bob * 0.02;
 
   shieldBubble.visible = fx.shieldT > 0 && !fx.comeco;
   if (shieldBubble.visible) { shieldBubble.position.set(P.pos.x, P.pos.y + 0.85, P.pos.z); shieldBubble.material.opacity = 0.12 + Math.sin(t * 4) * 0.05; }
@@ -1441,7 +1541,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Expor algumas coisas para depuração no console (F12)
-window.PDC = { receiveGift, fakeGift, state, P, tower };
+window.PDC = { receiveGift, fakeGift, state, P, tower, cam, fx, CH };
 </script>
 </body>
 </html>
