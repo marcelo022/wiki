@@ -35,6 +35,12 @@
     "comboMaximo": 100
   },
 
+  "torre": {
+    "plataformas": 180,
+    "dificuldade": 1.0,
+    "semente": 2024
+  },
+
   "som": {
     "volumeGeral": 0.8,
     "volumeEfeitos": 1.0,

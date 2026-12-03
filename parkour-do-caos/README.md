@@ -1,7 +1,7 @@
 # 🧗 Parkour do Caos
 
 Jogo de parkour 3D em 3ª pessoa (estilo Only Up / Fall Guys) feito pra jogar **ao vivo no TikTok**.
-Você sobe uma torre em espiral de 50 plataformas, e o público **ajuda ou atrapalha mandando presentes**.
+Você sobe uma torre em espiral de **180 plataformas (~200 m)**, saindo do **Inferno**, passando pela **Terra** e chegando ao **Céu**, enquanto o público **ajuda ou atrapalha mandando presentes**.
 
 - `index.html`: o jogo inteiro (Three.js via CDN, física feita à mão, sons sintetizados).
 - `server.js`: servidor Node.js que lê os presentes da sua live (`tiktok-live-connector`) e manda pro jogo por WebSocket (`ws`).
@@ -63,6 +63,9 @@ Abra o `config.json` num editor de texto (Xed, que já vem no Mint) e troque **p
 | `efeitos.intervaloFila` | Segundos entre um evento e outro quando chegam muitos presentes juntos. |
 | `efeitos.filaMaxima` / `comboMaximo` | Limites de segurança da fila e de um único combo (ex.: Rosa x100). |
 | `som.volumeGeral` / `volumeEfeitos` / `volumeGrito` | Volumes de 0.0 a 1.0. |
+| `torre.plataformas` | Quantidade de plataformas (padrão 180 ≈ 200 m). Mais plataformas = subida mais longa. |
+| `torre.dificuldade` | `1.0` normal. `0.8` = vãos menores (mais fácil), `1.2` = vãos maiores (mais difícil). |
+| `torre.semente` | Número que define o "desenho" da torre. Troque (ex.: `7`, `555`) para gerar uma torre diferente com as mesmas regras. |
 | `jogo.sensibilidadeMouse` / `inverterMouseY` | Câmera. |
 | `jogo.sombras` / `antialias` | Desligue (`false`) se o FPS cair. |
 | `jogo.escalaResolucao` | `1.0` = resolução cheia. Use `0.75` se o PC estiver pesado (fica um pouco mais borrado, mas bem mais leve). |
@@ -152,7 +155,21 @@ Como você precisa **jogar** com teclado/mouse, o jeito mais fácil é jogar no 
 
 ## 6. Como o jogo funciona
 
-**A torre**: 50 plataformas em espiral em volta de um pilar, com dificuldade crescente (vãos maiores, plataformas menores, mais obstáculos):
+**A torre**: 180 plataformas em espiral em volta de um pilar, uns 200 m de altura, com dificuldade crescente: vãos maiores, plataformas menores, barras girando mais rápido e plataformas que caem mais depressa.
+
+**As 3 zonas** (o céu, a névoa e a luz mudam conforme você sobe):
+
+| Zona | Altura | Visual |
+|---|---|---|
+| 🔥 **INFERNO** | 0 – 30% | Ilha vulcânica, mar de lava, vulcões, brasas subindo, pilar de basalto com faixas de lava. Cair na lava = "QUEIMOU NA LAVA!" e volta pro checkpoint. |
+| 🌳 **TERRA** | 30 – 66% | Céu azul, ilhas flutuantes com árvores, pilar de pedra com musgo. |
+| ☁️ **CÉU** | 66 – 100% | Mar de nuvens, colunas de mármore flutuando, brilhos dourados, pilar de mármore e ouro. No topo, os **Portões do Céu** com troféu e auréola. |
+
+Quando você entra numa zona aparece um aviso na tela. Se cair de volta, também aparece ("VOLTOU PRO INFERNO! 🔥", "CAIU DO CÉU! 😭"), o que rende bons clipes.
+
+**Quanto tempo leva?** Jogos parecidos: *Only Up!* leva de 40 a 120 minutos segundo o desenvolvedor (2,5 a 4 h segundo o HowLongToBeat), e *Getting Over It* tem mediana de ~5 h. A torre padrão foi pensada para uma subida de **uns 45 a 90 minutos** sem sabotagem. Com o público mandando presentes, deve passar disso. Para encurtar ou alongar a live, mude `torre.plataformas` e `torre.dificuldade` no `config.json`.
+
+**Obstáculos:**
 
 - 🟩 Blocos normais e 🟨 plataformas de descanso (com placa de altura)
 - 🟨 Plataformas que se mexem (pra frente/trás ou pra cima/baixo)
@@ -161,9 +178,9 @@ Como você precisa **jogar** com teclado/mouse, o jeito mais fácil é jogar no 
 - 🩷 **Trampolins** que te jogam lá pra cima
 - 🟪 **Barras giratórias** que te arremessam longe
 - 🪵 **Vigas** finas e 🔩 **canos** onde é preciso equilíbrio
-- 👑 No topo, um disco dourado com troféu: chegou lá = vitória com fogos de artifício e o "maior ajudante" na tela.
+- 👑 No topo, os Portões do Céu com troféu: chegou lá = vitória com fogos de artifício e o "maior ajudante" na tela.
 
-**Quedas**: cair mais de 7 m conta como queda (com grito, texto na tela e, se for muito alto, o boneco fica estatelado no chão). Caiu no chão da ilha e tem checkpoint? Volta pro checkpoint. Caiu no mar? Volta pro checkpoint (ou pro começo).
+**Quedas**: cair mais de 7 m conta como queda (com grito, texto na tela e, se for muito alto, o boneco fica estatelado no chão). Caiu no chão da ilha e tem checkpoint? Volta pro checkpoint. Caiu na lava? Volta pro checkpoint (ou pro começo).
 
 **Presentes**:
 - Cada presente aparece no topo da tela com a foto, o nome de quem mandou, o presente e o efeito.

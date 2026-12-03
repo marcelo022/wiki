@@ -22,14 +22,15 @@
   #logo span { color: #ff5fa2; }
   #alt { font-size: 96px; line-height: 1; margin-top: 8px; }
   #alt small { font-size: 46px; }
+  #zoneName { font-size: 36px; margin-top: 2px; }
   #rec { font-size: 32px; color: #ffe27a; margin-top: 2px; }
   #timer { font-size: 26px; color: #d6ccff; margin-top: 4px; }
   #stats { margin-top: 14px; padding: 12px 20px; display: inline-block; font-size: 30px; line-height: 1.35; }
   #shieldInfo { margin-top: 12px; font-size: 28px; color: #7fe3ff; }
 
   /* Barra de progresso vertical */
-  #prog { position: absolute; left: 40px; top: 150px; width: 34px; height: 760px; border-radius: 20px; background: rgba(28,18,70,.6); border: 3px solid rgba(255,255,255,.25); }
-  #progFill { position: absolute; left: 4px; right: 4px; bottom: 4px; height: 0; border-radius: 14px; background: linear-gradient(#ffd23f, #ff5fa2); }
+  #prog { position: absolute; left: 40px; top: 150px; width: 34px; height: 760px; border-radius: 20px; background: linear-gradient(to top, rgba(160,30,0,.75) 0 30%, rgba(40,120,50,.7) 30% 66%, rgba(150,200,255,.7) 66% 100%); border: 3px solid rgba(255,255,255,.25); }
+  #progFill { position: absolute; left: 9px; right: 9px; bottom: 4px; height: 0; border-radius: 14px; background: linear-gradient(#fff6c0, #ffd23f); box-shadow: 0 0 10px #ffd23f; }
   .pmark { position: absolute; left: 50%; transform: translate(-50%, 50%); font-size: 30px; line-height: 1; }
   #progTop { position: absolute; top: -46px; left: 50%; transform: translateX(-50%); font-size: 34px; }
 
@@ -121,6 +122,7 @@
   <div id="topLeft">
     <div id="logo" class="t stroke">PARKOUR DO <span>CAOS</span></div>
     <div id="alt" class="t stroke">0.0<small> m</small></div>
+    <div id="zoneName" class="t stroke"></div>
     <div id="rec" class="t stroke">🏆 Recorde: 0.0 m</div>
     <div id="timer" class="t stroke">⏱ 00:00</div>
     <div id="stats" class="panel t">
@@ -268,6 +270,7 @@ const SFX = {
   },
   bonk() { this.tone('triangle', 520, 160, 0.22, 0.35); this.noise(0.08, 0.3, 'highpass', 2500, 2500); },
   splat() { this.noise(0.4, 0.55, 'lowpass', 1100, 120); this.tone('sawtooth', 95, 38, 0.35, 0.22); },
+  sizzle() { this.noise(1.0, 0.45, 'highpass', 3000, 1200, 0.8); this.noise(0.6, 0.3, 'lowpass', 600, 120); this.tone('sawtooth', 180, 60, 0.5, 0.12); },
   splash() { this.noise(0.9, 0.5, 'bandpass', 1800, 300, 0.7); this.noise(0.4, 0.3, 'highpass', 3000, 1500, 1, 0.05); },
   whoosh(d = 0.5) { this.noise(d, 0.35, 'bandpass', 300, 1900, 1.4, 0, 0.05); },
   wind(d) { this.noise(d, 0.28, 'bandpass', 380, 900, 0.6, 0, 0.3); this.noise(d, 0.12, 'bandpass', 1400, 700, 2, 0.1, 0.4); },
@@ -375,45 +378,19 @@ function textSprite(text, { size = 64, color = '#ffffff', stroke = '#2a1760', bg
 await Promise.race([document.fonts ? document.fonts.load('64px "Lilita One"') : Promise.resolve(), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
 
 /* =====================================================================
-   MUNDO: mar, ilha, nuvens, ilhas distantes
+   MUNDO: mar de lava, ilha vulcânica
+   (cenário das zonas Terra/Céu é criado depois da torre, em buildScenery)
    ===================================================================== */
 const seaGeo = new THREE.PlaneGeometry(2400, 2400, 48, 48); seaGeo.rotateX(-Math.PI / 2);
 const seaBase = seaGeo.attributes.position.array.slice();
-const sea = mesh(seaGeo, new THREE.MeshLambertMaterial({ color: 0x38b6d8, flatShading: true }), false, false);
+const sea = mesh(seaGeo, new THREE.MeshLambertMaterial({ color: 0xff5a1f, emissive: 0xc22a00, flatShading: true }), false, false);
 sea.position.y = -3; scene.add(sea);
 function updateSea(t) {
   const p = seaGeo.attributes.position.array;
-  for (let i = 0; i < p.length; i += 3) { const x = seaBase[i], z = seaBase[i + 2]; p[i + 1] = Math.sin(x * 0.03 + t * 0.9) * 0.9 + Math.cos(z * 0.025 + t * 0.7) * 0.9; }
+  for (let i = 0; i < p.length; i += 3) { const x = seaBase[i], z = seaBase[i + 2]; p[i + 1] = Math.sin(x * 0.03 + t * 0.6) * 0.8 + Math.cos(z * 0.025 + t * 0.45) * 0.8; }
   seaGeo.attributes.position.needsUpdate = true;
 }
-
-// Nuvens low poly (instanciadas = leve)
 const cloudGroup = new THREE.Group(); scene.add(cloudGroup);
-{
-  const rng = mulberry32(99), N = 46, PUFF = 5;
-  const inst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true, emissive: 0x554466 }), N * PUFF);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); let k = 0;
-  for (let i = 0; i < N; i++) {
-    const a = rng() * Math.PI * 2, r = 90 + rng() * 320, y = -12 + rng() * 170, s = 5 + rng() * 9;
-    const cx = Math.cos(a) * r, cz = Math.sin(a) * r;
-    for (let j = 0; j < PUFF; j++) {
-      e.set(rng() * 3, rng() * 3, rng() * 3); q.setFromEuler(e);
-      const ss = s * (0.6 + rng() * 0.6);
-      m4.compose(new V3(cx + (j - 2) * s * 0.9, y + rng() * s * 0.4, cz + (rng() - 0.5) * s), q, new V3(ss * 1.3, ss * 0.8, ss));
-      inst.setMatrixAt(k++, m4);
-    }
-  }
-  cloudGroup.add(inst);
-  // Ilhas flutuantes distantes
-  for (let i = 0; i < 9; i++) {
-    const a = rng() * Math.PI * 2, r = 220 + rng() * 260, y = 10 + rng() * 120, s = 12 + rng() * 20;
-    const g = new THREE.Group();
-    g.add(mesh(new THREE.ConeGeometry(s, s * 1.6, 7), mat(0x8a6a5a), false, false)); g.children[0].rotation.x = Math.PI; g.children[0].position.y = -s * 0.8;
-    const top = mesh(new THREE.CylinderGeometry(s * 1.02, s, s * 0.25, 7), mat(0x6fd17a), false, false); g.add(top);
-    const tree = mesh(new THREE.ConeGeometry(s * 0.3, s * 0.9, 6), mat(0x3e9e5a), false, false); tree.position.set(s * 0.3, s * 0.55, 0); g.add(tree);
-    g.position.set(Math.cos(a) * r, y, Math.sin(a) * r); g.rotation.y = rng() * 6; scene.add(g);
-  }
-}
 
 /* =====================================================================
    COLISORES
@@ -427,41 +404,66 @@ function addCollider(c) {
   colliders.push(col); return col;
 }
 function blockCam(obj) { obj.traverse(o => { if (o.isMesh) camBlockers.push(o); }); }
+const lavaGlow = new THREE.MeshBasicMaterial({ color: 0xff7a1a });
 
-/* ---------- Ilha inicial ---------- */
-const ISLAND_R = 36;
+/* ---------- Ilha vulcânica inicial ---------- */
+const ISLAND_R = 38;
 {
-  const top = mesh(new THREE.CylinderGeometry(ISLAND_R, ISLAND_R - 1, 1.2, 28), mat(0x7ed957)); top.position.y = -0.6; scene.add(top);
-  const dirt = mesh(new THREE.CylinderGeometry(ISLAND_R - 1, ISLAND_R - 6, 5, 28), mat(0xb07a52), false, true); dirt.position.y = -3.7; scene.add(dirt);
-  const sand = mesh(new THREE.CylinderGeometry(ISLAND_R + 6, ISLAND_R + 9, 2, 28), mat(0xf5d9a0), false, true); sand.position.y = -3.3; scene.add(sand);
+  const top = mesh(new THREE.CylinderGeometry(ISLAND_R, ISLAND_R - 1, 1.2, 30), mat(0x4a3532)); top.position.y = -0.6; scene.add(top);
+  const dirt = mesh(new THREE.CylinderGeometry(ISLAND_R - 1, ISLAND_R - 6, 5, 30), mat(0x2a1c1a), false, true); dirt.position.y = -3.7; scene.add(dirt);
+  const rim = mesh(new THREE.CylinderGeometry(ISLAND_R + 5, ISLAND_R + 8, 2, 30), mat(0x1c1212), false, true); rim.position.y = -3.3; scene.add(rim);
   blockCam(top);
   addCollider({ shape: 'cyl', pos: new V3(0, -6, 0), radius: ISLAND_R, hy: 6, kind: 'island' });
-  // árvores e pedras decorativas
   const rng = mulberry32(7);
-  const trunkI = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35, 0.5, 2.2, 6), mat(0x8b5a3c), 30);
-  const leafI = new THREE.InstancedMesh(new THREE.ConeGeometry(2, 4.5, 7), mat(0x3fae5a), 30);
-  trunkI.castShadow = leafI.castShadow = true;
-  const m4 = new THREE.Matrix4();
-  for (let i = 0; i < 30; i++) {
-    const a = rng() * Math.PI * 2, r = 22 + rng() * 12, s = 0.7 + rng() * 0.7;
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    m4.makeScale(s, s, s).setPosition(x, 1.1 * s, z); trunkI.setMatrixAt(i, m4);
-    m4.makeScale(s, s, s).setPosition(x, 4.2 * s, z); leafI.setMatrixAt(i, m4);
+  // rachaduras de lava no chão
+  for (let i = 0; i < 16; i++) {
+    const a = rng() * Math.PI * 2, r = 8 + rng() * 28, l = 2 + rng() * 5;
+    const c = new THREE.Mesh(new THREE.BoxGeometry(l, 0.05, 0.22 + rng() * 0.2), lavaGlow);
+    c.position.set(Math.cos(a) * r, 0.03, Math.sin(a) * r); c.rotation.y = rng() * Math.PI; scene.add(c);
   }
-  scene.add(trunkI, leafI);
-  for (let i = 0; i < 14; i++) {
-    const a = rng() * Math.PI * 2, r = 9 + rng() * 26, s = 0.5 + rng() * 1.2;
-    if (Math.abs(r - 15) < 4) continue;
-    const rock = mesh(new THREE.DodecahedronGeometry(s, 0), mat(0x9aa0b5)); rock.position.set(Math.cos(a) * r, s * 0.4, Math.sin(a) * r); rock.rotation.set(rng() * 3, rng() * 3, 0); scene.add(rock);
+  // espinhos de rocha (instanciados = leve)
+  const spikes = new THREE.InstancedMesh(new THREE.ConeGeometry(1.2, 5, 5), mat(0x2e2020), 26);
+  spikes.castShadow = true;
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (let i = 0; i < 26; i++) {
+    const a = rng() * Math.PI * 2, r = 26 + rng() * 10, s = 0.6 + rng() * 1.1;
+    e.set((rng() - 0.5) * 0.4, 0, (rng() - 0.5) * 0.4); q.setFromEuler(e);
+    m4.compose(new V3(Math.cos(a) * r, 2.2 * s, Math.sin(a) * r), q, new V3(s, s, s)); spikes.setMatrixAt(i, m4);
+  }
+  scene.add(spikes);
+  // árvores mortas
+  for (let i = 0; i < 9; i++) {
+    const a = rng() * Math.PI * 2, r = 25 + rng() * 9, s = 0.8 + rng() * 0.6;
+    const g = new THREE.Group();
+    const trunk = mesh(new THREE.CylinderGeometry(0.18, 0.35, 3.4, 5), mat(0x1e1614)); trunk.position.y = 1.7; g.add(trunk);
+    for (let k = 0; k < 3; k++) { const b = mesh(new THREE.CylinderGeometry(0.06, 0.12, 1.4, 4), mat(0x1e1614)); b.position.set(0, 2 + k * 0.5, 0); b.rotation.set(0, k * 2.1, 0.9 + rng() * 0.4); b.translateY(0.6); g.add(b); }
+    g.scale.setScalar(s); g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); g.rotation.y = rng() * 6; scene.add(g);
+  }
+  // vulcões no mar de lava
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2 + rng(), r = 130 + rng() * 140, h = 45 + rng() * 55, w = 30 + rng() * 25;
+    const v = mesh(new THREE.CylinderGeometry(w * 0.22, w, h, 9), mat(0x2a1a18), false, false); v.position.set(Math.cos(a) * r, h / 2 - 3, Math.sin(a) * r); scene.add(v);
+    const crater = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.2, w * 0.2, 0.6, 9), lavaGlow); crater.position.set(v.position.x, h - 2.9, v.position.z); scene.add(crater);
   }
 }
 
 /* =====================================================================
-   TORRE EM ESPIRAL
+   TORRE EM ESPIRAL: INFERNO → TERRA → CÉU
    ===================================================================== */
-const R = 15, PILLAR_R = 5.5;
-const tower = { start: new V3(), startYaw: 0, summitY: 0, summit: null, platforms: [] };
-const LAP_COLORS = [0x7bd389, 0x8ecdf0, 0xf6a6c1, 0xffcf6b, 0xc3a6ff, 0x7fe0d0];
+const R = 18, PILLAR_R = 7;
+const TORRE = Object.assign({ plataformas: 180, dificuldade: 1.0, semente: 2024 }, CFG.torre || {});
+const tower = { start: new V3(), startYaw: 0, summitY: 0, summit: null, platforms: [], zoneY: [0, 0] };
+const ZONES = [
+  { name: 'INFERNO', emoji: '🔥', color: '#ff7a3d', up: 'BEM-VINDO AO INFERNO 🔥', down: 'VOLTOU PRO INFERNO! 🔥' },
+  { name: 'TERRA', emoji: '🌳', color: '#5dff8f', up: 'SAIU DO INFERNO! CHEGOU NA TERRA 🌳', down: 'CAIU DO CÉU! 😭' },
+  { name: 'CÉU', emoji: '☁️', color: '#bfe8ff', up: 'CHEGOU NO CÉU! ☁️😇', down: '' },
+];
+const ZONE_STYLE = [
+  { tops: [0x6b2a1f, 0x7a3322, 0x5c2620], side: 0x2a1a1a, restTop: 0x9a4020, restSide: 0x3a1a14, beam: [0x3a2a2a, 0xff7a1a], pipe: [0x5a4a4a, 0x2a2020], spin: [0x7a2a2a, 0x3a1414], pillar: [0x3a2626, 0x5a2418] },
+  { tops: [0x7bd389, 0x8fcf6a, 0x9ad86e], side: 0x8b5a3c, restTop: 0xfff3b0, restSide: 0xc89a5a, beam: [0xc08a5b, 0x8a5a35], pipe: [0x9fb6c8, 0x4a5d75], spin: [0xb18cff, 0x5b3fa8], pillar: [0x8a8f7a, 0x6f7d5c] },
+  { tops: [0xffffff, 0xf7f3ff, 0xfffbee], side: 0xf2d488, restTop: 0xffffff, restSide: 0xffd76a, beam: [0xffe9a0, 0xffffff], pipe: [0xfff4d0, 0xe0b040], spin: [0xdff0ff, 0x9cc4ff], pillar: [0xf4f1ea, 0xffd76a] },
+];
+function zoneAt(y) { return y < tower.zoneY[0] ? 0 : y < tower.zoneY[1] ? 1 : 2; }
 
 function slab(L, T, W, topColor, sideColor) {
   const g = new THREE.Group();
@@ -469,14 +471,13 @@ function slab(L, T, W, topColor, sideColor) {
   const top = mesh(new THREE.BoxGeometry(L + 0.08, 0.18, W + 0.08), mat(topColor)); top.position.y = T / 2 - 0.08; g.add(top);
   return g;
 }
-function darker(hex, f = 0.72) { return new THREE.Color(hex).multiplyScalar(f).getHex(); }
 
 function pickType(rng, d, i, prev) {
   const intro = ['moving', 'ice', 'falling', 'trampoline', 'spinner', 'beam', 'pipe'];
   if (i < 2) return 'normal';
   if (i >= 2 && i < 2 + intro.length * 2 && i % 2 === 0) return intro[(i - 2) / 2];
-  if (i % 12 === 0) return 'rest';
-  const w = { normal: lerp(3, 0.8, d), moving: lerp(1.2, 2.2, d), falling: lerp(0.6, 2.0, d), ice: lerp(0.6, 1.0, d), trampoline: prev === 'trampoline' ? 0 : 0.5, spinner: lerp(0.5, 1.6, d), beam: lerp(0.5, 2.0, d), pipe: lerp(0.7, 1.9, d) };
+  if (i % 25 === 0) return 'rest';
+  const w = { normal: lerp(2.6, 0.5, d), moving: lerp(1.2, 2.3, d), falling: lerp(0.7, 2.2, d), ice: lerp(0.6, 1.1, d), trampoline: prev === 'trampoline' ? 0 : 0.45, spinner: lerp(0.5, 1.8, d), beam: lerp(0.5, 2.2, d), pipe: lerp(0.6, 2.0, d) };
   if (w[prev] !== undefined && prev !== 'normal') w[prev] *= 0.3;
   let sum = 0; for (const k in w) sum += w[k];
   let r = rng() * sum; for (const k in w) { r -= w[k]; if (r <= 0) return k; }
@@ -484,27 +485,30 @@ function pickType(rng, d, i, prev) {
 }
 function dimsFor(type, d, rng) {
   switch (type) {
-    case 'normal': { const s = lerp(4.6, 2.8, d) * (0.9 + rng() * 0.2); return { L: s, W: s, T: 1.0 }; }
+    case 'normal': { const s = lerp(4.4, 2.3, d) * (0.9 + rng() * 0.2); return { L: s, W: s, T: 1.0 }; }
     case 'rest': return { L: 6.5, W: 6.5, T: 1.4 };
-    case 'moving': { const s = lerp(3.4, 2.5, d); return { L: s, W: s, T: 0.6 }; }
-    case 'falling': { const s = lerp(3.4, 2.6, d); return { L: s, W: s, T: 0.6 }; }
-    case 'ice': return { L: lerp(6, 5, d), W: lerp(3, 2, d), T: 0.6 };
+    case 'moving': { const s = lerp(3.4, 2.3, d); return { L: s, W: s, T: 0.6 }; }
+    case 'falling': { const s = lerp(3.4, 2.4, d); return { L: s, W: s, T: 0.6 }; }
+    case 'ice': return { L: lerp(6, 4.5, d), W: lerp(3, 1.8, d), T: 0.6 };
     case 'trampoline': return { L: 2.8, W: 2.8, T: 0.7 };
     case 'spinner': return { L: 6.5, W: 6.5, T: 1.0 };
-    case 'beam': return { L: lerp(6, 8, d), W: lerp(0.8, 0.42, d), T: 0.5 };
-    case 'pipe': { const r = lerp(0.5, 0.34, d); return { L: lerp(6, 8, d), W: r * 2, T: r * 2, r }; }
+    case 'beam': return { L: lerp(6, 9, d), W: lerp(0.75, 0.36, d), T: 0.5 };
+    case 'pipe': { const r = lerp(0.48, 0.3, d); return { L: lerp(6, 9, d), W: r * 2, T: r * 2, r }; }
   }
 }
 
 function buildPlatform(type, x, y, z, rotY, dm, d, i, rng) {
   // y = topo da plataforma
   const cy = y - dm.T / 2;
-  const lapColor = LAP_COLORS[Math.floor(i / 14) % LAP_COLORS.length];
+  const zone = zoneAt(y), ZS = ZONE_STYLE[zone];
   let g, col;
   const base = { shape: 'box', pos: new V3(x, cy, z), rotY, hx: dm.L / 2, hy: dm.T / 2, hz: dm.W / 2, kind: type };
   switch (type) {
     case 'normal': case 'rest': {
-      g = slab(dm.L, dm.T, dm.W, type === 'rest' ? 0xfff3b0 : lapColor, darker(type === 'rest' ? 0xe8b04a : lapColor));
+      g = type === 'rest' ? slab(dm.L, dm.T, dm.W, ZS.restTop, ZS.restSide) : slab(dm.L, dm.T, dm.W, ZS.tops[i % ZS.tops.length], ZS.side);
+      if (zone === 0) for (let k = 0; k < 2; k++) { const c = new THREE.Mesh(new THREE.BoxGeometry(dm.L * (0.4 + rng() * 0.4), 0.04, 0.09), lavaGlow); c.position.set((rng() - 0.5) * dm.L * 0.4, dm.T / 2 + 0.02, (rng() - 0.5) * dm.W * 0.6); c.rotation.y = rng() * 3; g.add(c); }
+      if (zone === 2) g.children[1].material = mat(g.children[1].material.color.getHex(), { emissive: 0x4a4a52 });
+      if (zone === 2) for (const k of [-1, 1]) { const p = mesh(new THREE.SphereGeometry(dm.W * 0.32, 7, 5), mat(0xffffff, { emissive: 0x666677 }), false, false); p.scale.y = 0.5; p.position.set(k * dm.L * 0.32, -dm.T * 0.45, 0); g.add(p); }
       col = addCollider(base); blockCam(g);
       break;
     }
@@ -515,8 +519,8 @@ function buildPlatform(type, x, y, z, rotY, dm, d, i, rng) {
       const vertical = rng() < 0.3;
       col.base = col.pos.clone();
       col.axis = vertical ? new V3(0, 1, 0) : new V3(-x, 0, -z).normalize();
-      col.amp = vertical ? 0.9 : lerp(1.4, 2.6, d);
-      col.speed = lerp(0.9, 1.8, d); col.phase = rng() * 6;
+      col.amp = vertical ? 0.9 : lerp(1.4, 3.0, d);
+      col.speed = lerp(0.9, 2.1, d); col.phase = rng() * 6;
       col.update = (dt, t) => { col.prevPos.copy(col.pos); col.pos.copy(col.base).addScaledVector(col.axis, Math.sin(t * col.speed + col.phase) * col.amp); g.position.copy(col.pos); };
       dynamics.push(col); blockCam(g);
       break;
@@ -525,12 +529,12 @@ function buildPlatform(type, x, y, z, rotY, dm, d, i, rng) {
       g = slab(dm.L, dm.T, dm.W, 0xff9f4a, 0xb4532a);
       for (let k = 0; k < 3; k++) { const c = mesh(new THREE.BoxGeometry(dm.L * (0.4 + rng() * 0.4), 0.05, 0.08), mat(0x5a2a10), false, false); c.position.set((rng() - 0.5) * dm.L * 0.4, dm.T / 2 + 0.02, (rng() - 0.5) * dm.W * 0.6); c.rotation.y = rng() * 3; g.add(c); }
       col = addCollider(Object.assign(base, { safe: false }));
-      col.base = col.pos.clone(); col.state = 'idle'; col.timer = 0; col.vy = 0;
+      col.base = col.pos.clone(); col.state = 'idle'; col.timer = 0; col.vy = 0; col.shakeT = lerp(0.8, 0.4, d);
       col.update = (dt) => {
         col.prevPos.copy(col.pos);
         if (col.state === 'shaking') {
           col.timer += dt; g.position.set(col.base.x + (Math.random() - 0.5) * 0.12, col.base.y, col.base.z + (Math.random() - 0.5) * 0.12);
-          if (col.timer > 0.7) { col.state = 'falling'; col.timer = 0; col.vy = 0; SFX.crack(); }
+          if (col.timer > col.shakeT) { col.state = 'falling'; col.timer = 0; col.vy = 0; SFX.crack(); }
         } else if (col.state === 'falling') {
           col.timer += dt; col.vy -= 22 * dt; col.pos.y += col.vy * dt; g.position.copy(col.pos); g.rotation.z = col.timer * 0.4;
           if (col.timer > 2.0) { col.state = 'gone'; col.timer = 0; col.active = false; g.visible = false; }
@@ -563,32 +567,31 @@ function buildPlatform(type, x, y, z, rotY, dm, d, i, rng) {
       break;
     }
     case 'spinner': {
-      g = slab(dm.L, dm.T, dm.W, 0xb18cff, 0x5b3fa8);
+      g = slab(dm.L, dm.T, dm.W, ZS.spin[0], ZS.spin[1]);
       col = addCollider(base); blockCam(g);
-      // barra giratória
       const barLen = dm.L * 0.94;
       const bar = new THREE.Group();
-      const barMesh = mesh(new THREE.BoxGeometry(barLen, 0.55, 0.5), mat(0xff4d6d)); bar.add(barMesh);
+      bar.add(mesh(new THREE.BoxGeometry(barLen, 0.55, 0.5), mat(0xff4d6d)));
       for (let k = -2; k <= 2; k++) { if (!k) continue; const s = mesh(new THREE.BoxGeometry(0.4, 0.57, 0.52), mat(0xffffff)); s.position.x = k * barLen * 0.2; bar.add(s); }
       const hub = mesh(new THREE.CylinderGeometry(0.45, 0.6, 0.9, 8), mat(0x2e2a4f)); hub.position.y = -0.2; bar.add(hub);
       bar.position.set(x, y + 0.55, z); scene.add(bar);
       const bc = addCollider({ shape: 'box', pos: new V3(x, y + 0.55, z), rotY: rng() * 6, hx: barLen / 2, hy: 0.28, hz: 0.25, kind: 'spinbar', safe: false });
-      bc.omega = lerp(1.3, 2.7, d) * (rng() < 0.5 ? 1 : -1);
+      bc.omega = lerp(1.4, 3.3, d) * (rng() < 0.5 ? 1 : -1);
       bc.update = (dt) => { bc.prevRotY = bc.rotY; bc.rotY += bc.omega * dt; bar.rotation.y = bc.rotY; };
       dynamics.push(bc);
       break;
     }
     case 'beam': {
       g = new THREE.Group();
-      g.add(mesh(new THREE.BoxGeometry(dm.L, dm.T, dm.W), mat(0xc08a5b)));
-      const stripe = mesh(new THREE.BoxGeometry(dm.L + 0.02, 0.05, dm.W * 0.3), mat(0x8a5a35), false, false); stripe.position.y = dm.T / 2; g.add(stripe);
+      g.add(mesh(new THREE.BoxGeometry(dm.L, dm.T, dm.W), mat(ZS.beam[0])));
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(dm.L + 0.02, 0.05, dm.W * 0.3), zone === 0 ? lavaGlow : mat(ZS.beam[1])); stripe.position.y = dm.T / 2; g.add(stripe);
       col = addCollider(base);
       break;
     }
     case 'pipe': {
       g = new THREE.Group();
-      const p = mesh(new THREE.CylinderGeometry(dm.r, dm.r, dm.L, 10), mat(0x9fb6c8)); p.rotation.z = Math.PI / 2; g.add(p);
-      for (const k of [-1, 0, 1]) { const ring = mesh(new THREE.CylinderGeometry(dm.r * 1.25, dm.r * 1.25, 0.25, 10), mat(0x4a5d75)); ring.rotation.z = Math.PI / 2; ring.position.x = k * (dm.L / 2 - 0.15); g.add(ring); }
+      const p = mesh(new THREE.CylinderGeometry(dm.r, dm.r, dm.L, 10), mat(ZS.pipe[0])); p.rotation.z = Math.PI / 2; g.add(p);
+      for (const k of [-1, 0, 1]) { const ring = mesh(new THREE.CylinderGeometry(dm.r * 1.25, dm.r * 1.25, 0.25, 10), mat(ZS.pipe[1])); ring.rotation.z = Math.PI / 2; ring.position.x = k * (dm.L / 2 - 0.15); g.add(ring); }
       col = addCollider(Object.assign(base, { hz: dm.r * 0.85 }));
       break;
     }
@@ -599,73 +602,186 @@ function buildPlatform(type, x, y, z, rotY, dm, d, i, rng) {
   return col;
 }
 
-function buildTower() {
-  const rng = mulberry32(1337);
-  const N = 50;
-  const ang = s => s / R;
-  // posição inicial (na ilha, perto da primeira plataforma)
-  const s0 = -3.5, a0 = ang(s0);
-  tower.start.set(Math.cos(a0) * R, 0, Math.sin(a0) * R);
-  tower.startYaw = Math.atan2(Math.sin(a0), -Math.cos(a0));
-  // placa de largada
-  const startSign = textSprite('LARGADA ➜', { size: 72, color: '#ffd23f', scale: 1.6 });
-  startSign.position.set(Math.cos(a0) * (R + 4), 3.2, Math.sin(a0) * (R + 4)); scene.add(startSign);
-
-  let s = 0, top = 0, prevHalf = 1.0, prev = 'normal';
-  let nextSign = 10;
+// 1ª passada: planeja o percurso inteiro (para saber a altura total e as zonas)
+function planTower() {
+  const rng = mulberry32(TORRE.semente | 0);
+  const N = Math.max(40, Math.min(400, TORRE.plataformas | 0));
+  const dif = clamp(Number(TORRE.dificuldade) || 1, 0.5, 1.5);
+  const specs = [];
+  let a = 0, top = 0, prevHalf = 1.0, prev = 'normal';
   for (let i = 0; i < N; i++) {
     const d = i / (N - 1);
     let type = i === N - 1 ? 'rest' : pickType(rng, d, i, prev);
     if (prev === 'trampoline' && type === 'trampoline') type = 'normal';
     const dm = dimsFor(type, d, rng);
-    let gap = lerp(1.1, 2.6, d) * (0.85 + rng() * 0.3);
-    let dy = lerp(0.5, 1.25, d) * (0.7 + rng() * 0.6);
+    let gap = lerp(1.3, 3.0, d) * (0.85 + rng() * 0.3) * dif;
+    let dy = lerp(0.6, 1.45, d) * (0.75 + rng() * 0.45) * Math.min(dif, 1.1);
+    dy = Math.min(dy, 1.65); if (dy > 1.3) gap = Math.min(gap, 2.6); gap = Math.min(gap, 3.3);
     if (i === 0) { gap = 1.6; dy = 0.9; }
-    if (prev === 'trampoline') { dy = 4.2; gap = 1.4; }
+    if (prev === 'trampoline') { dy = 4.6; gap = 1.4; }
     if (type === 'trampoline') dy = Math.min(dy, 0.6);
     if (type === 'spinner' || type === 'rest') gap = Math.min(gap, 2.0);
-    s += prevHalf + gap + dm.L / 2;
+    // últimas plataformas fecham a espiral em direção ao topo
+    const r = i >= N - 5 ? lerp(R, 14.5, (i - (N - 5)) / 4) : R;
+    a += (prevHalf + gap + dm.L / 2) / r;
     top += dy;
-    const a = ang(s);
-    const x = Math.cos(a) * R, z = Math.sin(a) * R;
-    buildPlatform(type, x, top, z, -a - Math.PI / 2, dm, d, i, rng);
-    if (i < N - 1 && (type === 'rest' || top >= nextSign)) {
-      while (top >= nextSign) nextSign += 10;
-      const sign = textSprite(`${Math.floor(top)} m`, { size: 64, color: '#ffffff', bg: 'rgba(40,20,90,0.75)', scale: 1.3 });
-      const ra = PILLAR_R + 0.4; sign.position.set(Math.cos(a) * ra, top + 2.2, Math.sin(a) * ra); scene.add(sign);
-    }
+    specs.push({ type, dm, d, i, a, r, y: top });
     prevHalf = dm.L / 2; prev = type;
   }
-  // Topo (disco dourado no centro)
-  const SUMMIT_R = 11;
-  tower.summitY = top + 1.2;
+  return specs;
+}
+
+// 2ª passada: constrói tudo
+function buildTower() {
+  const specs = planTower();
+  const last = specs[specs.length - 1];
+  tower.summitY = last.y + 1.2;
+  tower.zoneY = [tower.summitY * 0.3, tower.summitY * 0.66];
+  const rng = mulberry32((TORRE.semente | 0) + 1);
+
+  // largada
+  const a0 = -3.5 / R;
+  tower.start.set(Math.cos(a0) * R, 0, Math.sin(a0) * R);
+  tower.startYaw = Math.atan2(Math.sin(a0), -Math.cos(a0));
+  const startSign = textSprite('LARGADA ➜', { size: 72, color: '#ffd23f', scale: 1.6 });
+  startSign.position.set(Math.cos(a0) * (R + 4), 3.2, Math.sin(a0) * (R + 4)); scene.add(startSign);
+
+  let nextSign = 20, lastZone = 0, lastSignY = -99;
+  for (const sp of specs) {
+    const x = Math.cos(sp.a) * sp.r, z = Math.sin(sp.a) * sp.r;
+    buildPlatform(sp.type, x, sp.y, z, -sp.a - Math.PI / 2, sp.dm, sp.d, sp.i, rng);
+    const zone = zoneAt(sp.y), ra = PILLAR_R + 0.4;
+    if (zone !== lastZone) {
+      lastZone = zone;
+      const zs = textSprite(`${ZONES[zone].emoji} ${ZONES[zone].name} ${ZONES[zone].emoji}`, { size: 80, color: ZONES[zone].color, scale: 2.6 });
+      zs.position.set(Math.cos(sp.a) * ra, sp.y + 4.5, Math.sin(sp.a) * ra); scene.add(zs);
+    } else if (sp.i < specs.length - 1 && sp.y - lastSignY > 8 && (sp.type === 'rest' || sp.y >= nextSign)) {
+      lastSignY = sp.y;
+      const sign = textSprite(`${Math.floor(sp.y)} m`, { size: 64, color: '#ffffff', bg: 'rgba(40,20,90,0.75)', scale: 1.3 });
+      sign.position.set(Math.cos(sp.a) * ra, sp.y + 2.2, Math.sin(sp.a) * ra); scene.add(sign);
+    }
+    while (sp.y >= nextSign) nextSign += 20;
+  }
+
+  // ---- Topo: os Portões do Céu ----
+  const SUMMIT_R = 10;
   const summit = new THREE.Group();
-  summit.add(mesh(new THREE.CylinderGeometry(SUMMIT_R, SUMMIT_R - 1.5, 1.6, 24), mat(0xe0a800)));
-  const sTop = mesh(new THREE.CylinderGeometry(SUMMIT_R + 0.05, SUMMIT_R + 0.05, 0.2, 24), mat(0xffe066)); sTop.position.y = 0.72; summit.add(sTop);
-  // troféu
+  summit.add(mesh(new THREE.CylinderGeometry(SUMMIT_R, SUMMIT_R - 1.5, 1.6, 28), mat(0xf4f1ea)));
+  const sTop = mesh(new THREE.CylinderGeometry(SUMMIT_R + 0.05, SUMMIT_R + 0.05, 0.2, 28), mat(0xffe066)); sTop.position.y = 0.72; summit.add(sTop);
+  for (let k = 0; k < 10; k++) { const p = mesh(new THREE.SphereGeometry(2.6, 8, 6), mat(0xffffff, { emissive: 0x777788 }), false, false); const ang = k / 10 * Math.PI * 2; p.scale.y = 0.45; p.position.set(Math.cos(ang) * (SUMMIT_R - 1), -1.2, Math.sin(ang) * (SUMMIT_R - 1)); summit.add(p); }
   const gold = mat(0xffd700, { emissive: 0x553300 });
   const cup = mesh(new THREE.CylinderGeometry(1.4, 0.6, 2, 10), gold); cup.position.y = 4.1; summit.add(cup);
   const stem = mesh(new THREE.CylinderGeometry(0.25, 0.35, 1.4, 8), gold); stem.position.y = 2.4; summit.add(stem);
-  const tb = mesh(new THREE.BoxGeometry(2, 0.6, 2), mat(0x5b3fa8)); tb.position.y = 1.4; summit.add(tb);
+  const tb = mesh(new THREE.BoxGeometry(2, 0.6, 2), mat(0xf4f1ea)); tb.position.y = 1.4; summit.add(tb);
   for (const k of [-1, 1]) { const h = mesh(new THREE.TorusGeometry(0.6, 0.15, 6, 10, Math.PI), gold); h.position.set(k * 1.4, 4.2, 0); h.rotation.z = k * Math.PI / 2 * -1; summit.add(h); }
   summit.position.y = tower.summitY - 0.8; scene.add(summit); blockCam(summit.children[0]);
-  tower.trophy = summit;
   tower.summit = addCollider({ shape: 'cyl', pos: new V3(0, tower.summitY - 0.8, 0), radius: SUMMIT_R, hy: 0.8, kind: 'summit' });
-  addCollider({ shape: 'box', pos: new V3(0, tower.summitY + 0.6, 0), hx: 1, hy: 0.6, hz: 1, kind: 'normal' }); // base do troféu
-  const topSign = textSprite('👑 TOPO 👑', { size: 80, color: '#ffd23f', scale: 2.4 }); topSign.position.set(0, tower.summitY + 8, 0); scene.add(topSign);
-
-  // Pilar central com faixas coloridas
-  const H = tower.summitY + 6;
-  const seg = 6;
-  for (let yy = -4, k = 0; yy < tower.summitY - 1.6; yy += seg, k++) {
-    const h = Math.min(seg, tower.summitY - 1.6 - yy);
-    const m = mesh(new THREE.CylinderGeometry(PILLAR_R, PILLAR_R, h, 14), mat(k % 2 ? 0x7a5cd6 : 0x9c86ff));
-    m.position.y = yy + h / 2; scene.add(m); blockCam(m);
+  addCollider({ shape: 'box', pos: new V3(0, tower.summitY + 0.6, 0), hx: 1, hy: 0.6, hz: 1, kind: 'normal' });
+  // auréola girando sobre o troféu + feixe de luz
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.22, 8, 32), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
+  halo.rotation.x = Math.PI / 2; halo.position.set(0, tower.summitY + 8.5, 0); scene.add(halo); tower.halo = halo;
+  const rays = new THREE.Mesh(new THREE.CylinderGeometry(3, 9, 90, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }));
+  rays.position.set(0, tower.summitY + 45, 0); scene.add(rays);
+  // portão (virado para a última plataforma)
+  const ga = last.a, gx = Math.cos(ga), gz = Math.sin(ga), tx = -gz, tz = gx, gr = SUMMIT_R - 1.6;
+  const marble = mat(0xf7f4ee);
+  for (const k of [-1, 1]) {
+    const cx = gx * gr + tx * k * 3.2, cz = gz * gr + tz * k * 3.2;
+    const col = mesh(new THREE.CylinderGeometry(0.55, 0.65, 6.5, 10), marble); col.position.set(cx, tower.summitY + 3.25, cz); scene.add(col); blockCam(col);
+    const cap = mesh(new THREE.BoxGeometry(1.6, 0.4, 1.6), gold); cap.position.set(cx, tower.summitY + 6.6, cz); scene.add(cap);
+    const bas = mesh(new THREE.BoxGeometry(1.6, 0.4, 1.6), gold); bas.position.set(cx, tower.summitY + 0.2, cz); scene.add(bas);
+    addCollider({ shape: 'cyl', pos: new V3(cx, tower.summitY + 3.25, cz), radius: 0.65, hy: 3.25, kind: 'pillar', safe: false });
   }
-  addCollider({ shape: 'cyl', pos: new V3(0, (tower.summitY - 1.6 - 4) / 2, 0), radius: PILLAR_R, hy: (tower.summitY - 1.6 + 4) / 2, kind: 'pillar', safe: false });
-  return H;
+  const arch = mesh(new THREE.TorusGeometry(3.2, 0.4, 8, 20, Math.PI), gold);
+  arch.position.set(gx * gr, tower.summitY + 6.8, gz * gr); arch.rotation.y = -ga; scene.add(arch);
+  const gateSign = textSprite('PORTÕES DO CÉU', { size: 64, color: '#fff6c0', stroke: '#8a6a00', scale: 1.4 });
+  gateSign.position.set(gx * (gr + 0.3), tower.summitY + 10.8, gz * (gr + 0.3)); scene.add(gateSign);
+  const topSign = textSprite('👑 TOPO 👑', { size: 80, color: '#ffd23f', scale: 2.4 }); topSign.position.set(0, tower.summitY + 13, 0); scene.add(topSign);
+
+  // ---- Pilar central: basalto e lava → pedra e musgo → mármore e ouro ----
+  const seg = 6, pTop = tower.summitY - 1.6;
+  for (let yy = -4, k = 0; yy < pTop; yy += seg, k++) {
+    const h = Math.min(seg, pTop - yy), zone = zoneAt(yy + h / 2), c = ZONE_STYLE[zone].pillar[k % 2];
+    const m = mesh(new THREE.CylinderGeometry(PILLAR_R, PILLAR_R, h, 16), mat(c));
+    m.position.y = yy + h / 2; scene.add(m); blockCam(m);
+    if (zone === 0 && k % 2) { const band = new THREE.Mesh(new THREE.CylinderGeometry(PILLAR_R + 0.05, PILLAR_R + 0.05, 0.35, 16, 1, true), lavaGlow); band.position.y = yy + h / 2; scene.add(band); }
+    if (zone === 2 && k % 2 === 0) { const band = mesh(new THREE.CylinderGeometry(PILLAR_R + 0.08, PILLAR_R + 0.08, 0.4, 16), mat(0xffd76a)); band.position.y = yy + h; scene.add(band); }
+  }
+  addCollider({ shape: 'cyl', pos: new V3(0, (pTop - 4) / 2, 0), radius: PILLAR_R, hy: (pTop + 4) / 2, kind: 'pillar', safe: false });
 }
 buildTower();
+
+/* ---------- Cenário de cada zona ---------- */
+function buildScenery() {
+  const rng = mulberry32(99), [z0, z1] = tower.zoneY, H = tower.summitY;
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  // TERRA: ilhas flutuantes com árvores
+  const trunkI = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35, 0.5, 2.2, 6), mat(0x8b5a3c), 60);
+  const leafI = new THREE.InstancedMesh(new THREE.ConeGeometry(2, 4.5, 7), mat(0x3fae5a), 60);
+  let ti = 0;
+  for (let i = 0; i < 14; i++) {
+    const a = rng() * Math.PI * 2, r = 55 + rng() * 170, y = z0 + 5 + rng() * (z1 - z0 - 10), s = 7 + rng() * 14;
+    const g = new THREE.Group();
+    const rock = mesh(new THREE.ConeGeometry(s, s * 1.6, 7), mat(0x8a6a5a), false, false); rock.rotation.x = Math.PI; rock.position.y = -s * 0.8; g.add(rock);
+    g.add(mesh(new THREE.CylinderGeometry(s * 1.02, s, s * 0.25, 7), mat(0x6fd17a), false, false));
+    g.position.set(Math.cos(a) * r, y, Math.sin(a) * r); g.rotation.y = rng() * 6; scene.add(g);
+    for (let k = 0; k < 4 && ti < 60; k++, ti++) {
+      const ta = rng() * Math.PI * 2, tr = rng() * s * 0.7, sc = s / 9 * (0.7 + rng() * 0.6);
+      const x = g.position.x + Math.cos(ta) * tr, z = g.position.z + Math.sin(ta) * tr;
+      m4.makeScale(sc, sc, sc).setPosition(x, y + s * 0.12 + 1.1 * sc, z); trunkI.setMatrixAt(ti, m4);
+      m4.makeScale(sc, sc, sc).setPosition(x, y + s * 0.12 + 4.2 * sc, z); leafI.setMatrixAt(ti, m4);
+    }
+  }
+  trunkI.count = leafI.count = ti; scene.add(trunkI, leafI);
+  // NUVENS: um "mar de nuvens" na entrada do céu + nuvens espalhadas lá em cima
+  const PUFF = 5, NC = 70;
+  const inst = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true, emissive: 0x6a6a7a }), NC * PUFF);
+  let k = 0;
+  for (let i = 0; i < NC; i++) {
+    const ring = i < 40;
+    const a = rng() * Math.PI * 2, r = ring ? 32 + rng() * 170 : 45 + rng() * 260;
+    const y = ring ? z1 - 6 + rng() * 4 : z1 + 8 + rng() * (H - z1 + 50), s = ring ? 7 + rng() * 9 : 5 + rng() * 9;
+    const cx = Math.cos(a) * r, cz = Math.sin(a) * r;
+    for (let j = 0; j < PUFF; j++) {
+      e.set(rng() * 3, rng() * 3, rng() * 3); q.setFromEuler(e);
+      const ss = s * (0.6 + rng() * 0.6);
+      m4.compose(new V3(cx + (j - 2) * s * 0.9, y + rng() * s * 0.4, cz + (rng() - 0.5) * s), q, new V3(ss * 1.3, ss * 0.7, ss));
+      inst.setMatrixAt(k++, m4);
+    }
+  }
+  cloudGroup.add(inst);
+  // CÉU: colunas de mármore flutuando
+  for (let i = 0; i < 10; i++) {
+    const a = rng() * Math.PI * 2, r = 50 + rng() * 120, y = z1 + 10 + rng() * (H - z1 + 20), h = 8 + rng() * 10;
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.CylinderGeometry(1.2, 1.4, h, 10), mat(0xf7f4ee), false, false));
+    const cap = mesh(new THREE.BoxGeometry(3.4, 0.8, 3.4), mat(0xffd76a), false, false); cap.position.y = h / 2; g.add(cap);
+    const bas = mesh(new THREE.BoxGeometry(3.4, 0.8, 3.4), mat(0xffd76a), false, false); bas.position.y = -h / 2; g.add(bas);
+    g.position.set(Math.cos(a) * r, y, Math.sin(a) * r); g.rotation.set((rng() - 0.5) * 0.5, 0, (rng() - 0.5) * 0.5); scene.add(g);
+  }
+}
+buildScenery();
+// altura de cada bloqueador da câmera (para testar só os que estão perto)
+for (const m of camBlockers) { m.updateWorldMatrix(true, false); m.userData.cy = m.matrixWorld.elements[13]; }
+
+/* ---------- Atmosfera: céu, névoa e luz mudam com a altura ---------- */
+const ATM = [
+  { top: 0x1a0303, mid: 0xa8240b, low: 0xff6a00, fog: 0x7a200c, near: 45, far: 360, hs: 0xff9a70, hg: 0x3a0a05, hi: 1.25, sun: 0xff8a50, si: 1.8 },
+  { top: 0x2f6fd6, mid: 0x9fd4ff, low: 0xd8f3ff, fog: 0xb4dcff, near: 150, far: 700, hs: 0xfff1e0, hg: 0x6a8a5a, hi: 1.25, sun: 0xfff0d8, si: 2.1 },
+  { top: 0xffcf6a, mid: 0xfff3e0, low: 0xffffff, fog: 0xfff1dc, near: 110, far: 620, hs: 0xffffff, hg: 0xcfe0ff, hi: 1.5, sun: 0xfffbe8, si: 2.3 },
+].map(o => { const r = { ...o }; for (const k of ['top', 'mid', 'low', 'fog', 'hs', 'hg', 'sun']) r[k] = new THREE.Color(o[k]); return r; });
+const _ca = new THREE.Color(), _cb = new THREE.Color();
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function updateAtmosphere(y) {
+  const [z0, z1] = tower.zoneY;
+  const t1 = smooth(z0 - 12, z0 + 12, y), t2 = smooth(z1 - 12, z1 + 12, y);
+  const mix = (key, out) => out.copy(_ca.copy(ATM[0][key]).lerp(ATM[1][key], t1)).lerp(ATM[2][key], t2);
+  const mixN = key => lerp(lerp(ATM[0][key], ATM[1][key], t1), ATM[2][key], t2);
+  mix('top', sky.material.uniforms.top.value); mix('mid', sky.material.uniforms.mid.value); mix('low', sky.material.uniforms.low.value);
+  mix('fog', scene.fog.color); scene.fog.near = mixN('near'); scene.fog.far = mixN('far');
+  mix('hs', hemi.color); mix('hg', hemi.groundColor); hemi.intensity = mixN('hi');
+  mix('sun', sun.color); sun.intensity = mixN('si');
+}
 
 /* =====================================================================
    PERSONAGEM
@@ -847,7 +963,7 @@ const windSeeds = Array.from({ length: WIND_N }, () => new V3((Math.random() - 0
 const PH = { g: 28, jumpV: 11, walk: 6.5, run: 9.8, r: 0.36, rFeet: 0.16, h: 1.6, groundAcc: 14, iceAcc: 1.3, airAcc: 4.5, tramp: 19.5, maxFall: 40 };
 const P = { pos: new V3(), vel: new V3(), ext: new V3(), grounded: false, ground: null, coyote: 0, jumpBuf: 0, peakY: 0, yaw: 0, screamed: false, lastSafe: new V3(), airT: 0, squash: 0 };
 const fx = { windT: 0, windDir: new V3(1, 0, 0), invertT: 0, shieldT: 0, knockT: 0, splatT: 0, barCd: 0, shake: 0, comeco: null, pendingCk: false, lastTick: -1 };
-const state = { quedas: 0, voltas: 0, record: 0, runTime: 0, victory: false, checkpoint: null, time: 0 };
+const state = { quedas: 0, voltas: 0, record: 0, runTime: 0, victory: false, checkpoint: null, time: 0, zone: 0 };
 const cam = { yaw: tower.startYaw, pitch: 0.32, dist: 8, cur: 8, target: new V3() };
 const ckFlags = [];
 
@@ -1057,8 +1173,8 @@ function onLand(drop, c) {
 
 function fellInSea() {
   state.quedas++; updateStats();
-  SFX.splash(); PART.burst(new V3(P.pos.x, -2.5, P.pos.z), 60, new THREE.Color(0x9fe8ff), 9, 1.2, 12, 5);
-  shout('SPLASH! 🌊');
+  SFX.sizzle(); PART.burst(new V3(P.pos.x, -2.5, P.pos.z), 70, new THREE.Color(0xff7a1a), 9, 1.2, 10, 6);
+  shout(['QUEIMOU NA LAVA! 🔥', 'VIROU CHURRASCO! 🍖', 'TOSTADINHO! 🔥'][Math.floor(Math.random() * 3)], '#ff7a3d');
   respawnAtCheckpoint();
 }
 function respawnAtCheckpoint() {
@@ -1273,6 +1389,16 @@ function updateHUD(dt) {
   state.record = Math.max(state.record, h);
   setHTMLAlt(h.toFixed(1));
   setText('rec', `🏆 Recorde: ${state.record.toFixed(1)} m`);
+  if (P.grounded) {
+    const z = zoneAt(P.pos.y);
+    if (z !== state.zone) {
+      const up = z > state.zone; state.zone = z;
+      const msg = up ? ZONES[z].up : ZONES[z].down;
+      if (msg) shout(msg, ZONES[z].color);
+      if (up) SFX.chime();
+    }
+  }
+  if (hudCache.zone !== state.zone) { hudCache.zone = state.zone; const zn = $('zoneName'); zn.textContent = `${ZONES[state.zone].emoji} ${ZONES[state.zone].name}`; zn.style.color = ZONES[state.zone].color; }
   setText('timer', `⏱ ${fmtTime(state.runTime)}`);
   const H = tower.summitY;
   const pct = v => clamp(v / H, 0, 1) * 752 + 'px';
@@ -1364,6 +1490,7 @@ setInterval(() => { if (ws && ws.readyState === 1) ws.send('{"type":"ping"}'); }
    ===================================================================== */
 const ray = new THREE.Raycaster();
 const camDir = new V3();
+const nearBlockers = [];
 function updateCamera(dt) {
   const ty = P.pos.y + 1.5;
   cam.target.x = damp(cam.target.x, P.pos.x, 14, dt);
@@ -1372,7 +1499,9 @@ function updateCamera(dt) {
   const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
   camDir.set(Math.sin(cam.yaw) * cp, sp, Math.cos(cam.yaw) * cp);
   ray.set(cam.target, camDir); ray.far = cam.dist + 0.5;
-  const hits = ray.intersectObjects(camBlockers, false);
+  nearBlockers.length = 0;
+  for (const m of camBlockers) if (Math.abs(m.userData.cy - P.pos.y) < 30) nearBlockers.push(m);
+  const hits = ray.intersectObjects(nearBlockers, false);
   let want = cam.dist;
   if (hits.length) want = Math.max(0.9, hits[0].distance - 0.45);
   cam.cur = want < cam.cur ? want : damp(cam.cur, want, 3, dt);
@@ -1489,6 +1618,7 @@ function updateWind(dt) {
 /* =====================================================================
    LOOP PRINCIPAL
    ===================================================================== */
+const EMBER = new THREE.Color(0xff6a1a), SPARK = new THREE.Color(0xfff0a0);
 const STEP = 1 / 120;
 let acc = 0, last = performance.now(), fpsN = 0, fpsT = 0;
 const fpsEl = $('fps'); if (CFG.jogo.mostrarFPS) fpsEl.classList.remove('hidden');
@@ -1520,6 +1650,12 @@ function frame(now) {
   updateWind(dt);
   updateSea(t);
   cloudGroup.rotation.y += dt * 0.004;
+  updateAtmosphere(camera.position.y);
+  if (tower.halo) tower.halo.rotation.z += dt * 0.8;
+  // brasas subindo no inferno / brilhos dourados no céu
+  const zNow = zoneAt(P.pos.y);
+  if (zNow === 0 && Math.random() < dt * 40) PART.spawn(new V3(P.pos.x + (Math.random() - 0.5) * 24, P.pos.y - 4 + Math.random() * 6, P.pos.z + (Math.random() - 0.5) * 24), new V3((Math.random() - 0.5), 2 + Math.random() * 3, (Math.random() - 0.5)), EMBER, 3, -0.3);
+  if (zNow === 2 && Math.random() < dt * 14) PART.spawn(new V3(P.pos.x + (Math.random() - 0.5) * 20, P.pos.y + Math.random() * 8, P.pos.z + (Math.random() - 0.5) * 20), new V3(0, -0.4, 0), SPARK, 2.5, 0);
 
   if (fireworkT > 0) {
     fireworkT -= dt;
@@ -1541,7 +1677,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Expor algumas coisas para depuração no console (F12)
-window.PDC = { receiveGift, fakeGift, state, P, tower, cam, fx, CH };
+window.PDC = { receiveGift, fakeGift, state, P, tower, cam, fx, CH, renderer };
 </script>
 </body>
 </html>
