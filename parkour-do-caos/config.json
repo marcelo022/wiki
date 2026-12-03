@@ -1,0 +1,52 @@
+{
+  "tiktokUsuario": "@seu_usuario_aqui",
+  "signApiKey": "",
+  "porta": 3000,
+
+  "faixas": {
+    "barato": { "min": 1, "max": 9 },
+    "medio": { "min": 10, "max": 99 },
+    "caro": { "min": 100 }
+  },
+
+  "presentesCoracao": [
+    "Heart",
+    "Hearts",
+    "Heart Me",
+    "Finger Heart",
+    "Love you",
+    "I Love You",
+    "Coração",
+    "Corações",
+    "Coração na mão",
+    "Te amo"
+  ],
+
+  "efeitos": {
+    "empurraoForca": 15,
+    "ventoDuracao": 3,
+    "ventoForca": 6,
+    "invertidoDuracao": 10,
+    "invertidoMaximo": 30,
+    "protecaoAposComeco": 30,
+    "apagarCheckpointAoVoltar": true,
+    "intervaloFila": 1.5,
+    "filaMaxima": 200,
+    "comboMaximo": 100
+  },
+
+  "som": {
+    "volumeGeral": 0.8,
+    "volumeEfeitos": 1.0,
+    "volumeGrito": 0.9
+  },
+
+  "jogo": {
+    "sensibilidadeMouse": 1.0,
+    "inverterMouseY": false,
+    "sombras": true,
+    "antialias": true,
+    "escalaResolucao": 1.0,
+    "mostrarFPS": false
+  }
+}
