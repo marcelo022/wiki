@@ -3,6 +3,8 @@
 App Android para social media controlar **clientes**, **quanto ganha**, **quanto gasta** e **o que postar em cada dia**.
 Funciona offline: sem login, sem servidor. Os dados ficam salvos só no seu celular.
 
+![Telas do app](docs/telas.png)
+
 - **Início:** lucro do mês em destaque, faturamento, gasto com ferramentas, clientes pagantes e grátis, ganho por hora e um gráfico de barras com a parte de cada cliente.
 - **Clientes:** cadastro completo, filtros (Ativos, Grátis, Pausados, Encerrados, Todos), botão do WhatsApp e aviso quando o mês grátis completa 30 dias.
 - **Agenda:** calendário com posts (terças e sextas), Reels (2ª e 4ª quarta) e produção (domingo), com caixa de "feito" por cliente. Lembretes no domingo às 18h e nos dias de post às 10h.
