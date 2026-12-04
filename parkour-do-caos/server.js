@@ -152,6 +152,20 @@ function onGift(d) {
   }
 }
 
+// Curtidas: juntamos por 1 segundo para não inundar o jogo
+let likeBuf = new Map();
+setInterval(() => {
+  if (!likeBuf.size) return;
+  for (const [uniqueId, likes] of likeBuf) broadcast({ type: 'like', uniqueId, likes });
+  likeBuf = new Map();
+}, 1000);
+function onLike(d) {
+  const u = d.user || {};
+  const id = pick(u.uniqueId, d.uniqueId, 'anonimo');
+  const n = Math.max(0, Number(pick(d.likeCount, d.count, 1)) || 0);
+  if (n) likeBuf.set(id, (likeBuf.get(id) || 0) + n);
+}
+
 async function connectLive() {
   config = loadConfig();
   const user = tiktokUser();
@@ -188,6 +202,7 @@ async function connectLive() {
   connection = conn;
 
   conn.on(WebcastEvent.GIFT || 'gift', onGift);
+  conn.on(WebcastEvent.LIKE || 'like', onLike);
   conn.on(ControlEvent.DISCONNECTED || 'disconnected', () => {
     if (connection !== conn) return;
     setLive('offline', 'Desconectado da live');

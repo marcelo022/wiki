@@ -55,6 +55,12 @@ Abra o `config.json` num editor de texto (Xed, que já vem no Mint) e troque **p
 | `faixas.medio` | Moedas do presente médio (padrão 10–99) → **CONTROLES INVERTIDOS**. |
 | `faixas.caro` | A partir de quantas moedas é "caro" (padrão 100+) → **VOLTA PRO COMEÇO 😈**. |
 | `presentesCoracao` | Lista de nomes de presentes que viram **CHECKPOINT EXTRA** (não importa o valor). Escreva o nome igual aparece no TikTok (maiúsculas/minúsculas não importam). O nome de cada presente aparece no terminal do servidor quando ele chega, então é fácil copiar de lá. |
+| `ajudas.puloDuplo` | Presentes que dão **PULO DUPLO 🦘** (pula de novo no ar) por `duracao` segundos. |
+| `ajudas.superPulo` | Presentes que dão **SUPER PULO ⚡** (pulo `forca` vezes mais alto, padrão 1.35) por `duracao` segundos. |
+| `ajudas.planador` | Presentes que dão **HÉLICE PLANADORA 🚁**: a hélice do gorro cresce e segura a queda (sem quedas contadas) por `duracao` segundos. |
+| `ajudas.escudo` | Presentes que dão **ESCUDO DIVINO 😇**: bloqueia **qualquer** sabotagem e cura vento/invertido na hora, por `duracao` segundos. |
+| `ajudas.foguete` | Presentes que dão **FOGUETE 🚀**: o boneco voa `plataformas` plataformas pra cima (padrão 4). É o contrário do "volta pro começo". |
+| `curtidas.ativo` / `meta` / `efeito` | Barra da **torcida**: a cada `meta` curtidas (padrão 500) a live ganha uma ajuda grátis (`efeito`: `puloDuplo`, `superPulo`, `planador`, `escudo` ou `foguete`). |
 | `efeitos.empurraoForca` | Força do empurrão. |
 | `efeitos.ventoDuracao` / `ventoForca` | Duração (segundos) e força da rajada de vento. |
 | `efeitos.invertidoDuracao` | Segundos de controles invertidos por presente (padrão 10). Vários presentes somam o tempo, até `invertidoMaximo`. |
@@ -70,6 +76,8 @@ Abra o `config.json` num editor de texto (Xed, que já vem no Mint) e troque **p
 | `jogo.sombras` / `antialias` | Desligue (`false`) se o FPS cair. |
 | `jogo.escalaResolucao` | `1.0` = resolução cheia. Use `0.75` se o PC estiver pesado (fica um pouco mais borrado, mas bem mais leve). |
 | `jogo.mostrarFPS` | `true` mostra o FPS no canto. |
+
+> **Ajudar ou atrapalhar?** O jogo olha primeiro o **nome** do presente: se estiver em `presentesCoracao` ou em alguma lista de `ajudas`, ele **ajuda**. Se não estiver em nenhuma lista, ele **atrapalha** conforme as moedas (`faixas`). Assim você escolhe quais presentes ajudam e fala pra live: *"manda Sorvete pra me dar pulo duplo, manda Rosa pra me empurrar"*. A API do TikTok costuma mandar os nomes em inglês (ex.: `Ice Cream Cone`, `Doughnut`, `Sunglasses`). Confira o nome exato no terminal do servidor.
 
 > Depois de mudar o `config.json`, basta **recarregar a página do jogo (F5)**. Se mudou o `tiktokUsuario`, `signApiKey` ou `porta`, reinicie o servidor também.
 
@@ -150,6 +158,12 @@ Como você precisa **jogar** com teclado/mouse, o jeito mais fácil é jogar no 
 | **3** | Presente de coração → checkpoint extra |
 | **4** | Presente caro → volta pro começo 😈 |
 | **5** | Combo "Rosa x10" (testa a fila) |
+| **6** | Ajuda → pulo duplo 🦘 |
+| **7** | Ajuda → super pulo ⚡ |
+| **8** | Ajuda → hélice planadora 🚁 |
+| **9** | Ajuda → escudo divino 😇 |
+| **0** | Ajuda → foguete 🚀 (+4 plataformas) |
+| **L** | +50 curtidas na barra da torcida |
 
 ---
 
@@ -186,7 +200,21 @@ Quando você entra numa zona aparece um aviso na tela. Se cair de volta, também
 - Cada presente aparece no topo da tela com a foto, o nome de quem mandou, o presente e o efeito.
 - Se chegarem muitos ao mesmo tempo, eles entram numa **fila** e são executados um por vez.
 - **Combos contam todas as vezes**: Rosa x10 = 10 eventos na fila.
-- Ranking dos 5 maiores **sabotadores** (presentes barato/médio/caro) e **ajudantes** (corações), por moedas gastas.
+- Ranking dos 5 maiores **sabotadores** e **ajudantes**, por moedas gastas.
+
+**Ajudas** (ideias tiradas de jogos de plataforma e parkour):
+
+| Ajuda | Inspiração | O que faz |
+|---|---|---|
+| 🚩 Checkpoint extra | Checkpoints do *Fall Guys* e de corridas de obstáculo | Salva onde você está. Caiu? Volta pra lá. |
+| 🦘 Pulo duplo | Pulo duplo clássico de *Celeste*, *Hollow Knight*, *Mario* | Um pulo extra no ar, pra salvar um pulo curto. |
+| ⚡ Super pulo | Mola/cogumelo de plataforma, *Pogostuck* | Pulo bem mais alto (com faíscas nos pés). |
+| 🚁 Hélice planadora | Paraglider de *Zelda*, guarda-chuva de *Mario Odyssey* | A hélice do gorro gira forte e você cai devagar: errar o pulo não é tragédia. |
+| 😇 Escudo divino | Estrela de invencibilidade do *Mario* | Bloqueia qualquer sabotagem e limpa os efeitos ruins. |
+| 🚀 Foguete | O "atalho" que *Only Up!* e *Jump King* nunca te dão | Voa algumas plataformas pra cima. O contrário do "volta pro começo". |
+| ❤️ Barra da torcida | Metas de curtidas comuns em lives | A cada 500 curtidas (configurável) a live ganha uma ajuda. |
+
+Ajudas iguais somam o tempo (até 4x a duração). Os efeitos ativos aparecem no canto inferior esquerdo.
 - Contador de quedas e de "voltas pro começo", altura atual, recorde da sessão e barra de progresso.
 
 ---
@@ -202,4 +230,4 @@ Quando você entra numa zona aparece um aviso na tela. Se cair de volta, também
 | Tela preta no jogo | Verifique a internet (Three.js vem de CDN) e se a aceleração gráfica do navegador está ligada. |
 | Jogo lento | No `config.json`: `"escalaResolucao": 0.75`, depois `"sombras": false`, depois `"antialias": false`. Feche outras abas. |
 | Sem som | Clique na tela ou aperte uma tecla uma vez (o navegador só libera o áudio depois de uma interação). |
-| Um presente de coração virou outro efeito | Confira o nome exato do presente no terminal do servidor e adicione em `presentesCoracao`. |
+| Um presente que era pra ajudar virou sabotagem | Confira o nome exato do presente no terminal do servidor e adicione em `presentesCoracao` ou na lista certa de `ajudas`. |

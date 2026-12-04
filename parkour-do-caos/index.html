@@ -27,6 +27,10 @@
   #timer { font-size: 26px; color: #d6ccff; margin-top: 4px; }
   #stats { margin-top: 14px; padding: 12px 20px; display: inline-block; font-size: 30px; line-height: 1.35; }
   #shieldInfo { margin-top: 12px; font-size: 28px; color: #7fe3ff; }
+  #likes { margin-top: 14px; padding: 10px 18px 12px; width: 330px; box-sizing: border-box; font-size: 26px; }
+  #likes .bar { margin-top: 6px; height: 16px; border-radius: 10px; background: rgba(255,255,255,.18); overflow: hidden; }
+  #likesFill { height: 100%; width: 0; border-radius: 10px; background: linear-gradient(90deg, #ff5fa2, #ffd23f); transition: width .25s; }
+  #likes .sub { font-size: 19px; color: #ffd6ea; margin-top: 4px; }
 
   /* Barra de progresso vertical */
   #prog { position: absolute; left: 40px; top: 150px; width: 34px; height: 760px; border-radius: 20px; background: linear-gradient(to top, rgba(160,30,0,.75) 0 30%, rgba(40,120,50,.7) 30% 66%, rgba(150,200,255,.7) 66% 100%); border: 3px solid rgba(255,255,255,.25); }
@@ -94,7 +98,7 @@
   #conn { position: absolute; right: 26px; bottom: 22px; font-size: 18px; padding: 6px 14px; border-radius: 12px; background: rgba(0,0,0,.45); max-width: 480px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #conn.ok { color: #7dff9b; }
   #conn.warn { color: #ffd27a; }
-  #help { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); width: 860px; font-size: 16px; padding: 8px 18px; border-radius: 14px; background: rgba(0,0,0,.45); text-align: center; line-height: 1.4; }
+  #help { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); width: 900px; font-size: 16px; padding: 8px 18px; border-radius: 14px; background: rgba(0,0,0,.45); text-align: center; line-height: 1.4; }
   #lockHint { position: absolute; left: 50%; top: 830px; transform: translate(-50%, -50%); font-size: 34px; padding: 18px 30px; }
   #fps { position: absolute; left: 8px; bottom: 6px; font-size: 18px; color: #9f9; }
 
@@ -130,6 +134,11 @@
       <div>😈 Voltas pro começo: <span id="stVoltas">0</span></div>
     </div>
     <div id="shieldInfo" class="t stroke hidden"></div>
+    <div id="likes" class="panel t hidden">
+      <div>❤️ Torcida: <span id="likesN">0</span> / <span id="likesMeta">500</span></div>
+      <div class="bar"><div id="likesFill"></div></div>
+      <div class="sub" id="likesSub"></div>
+    </div>
   </div>
 
   <div id="ranks">
@@ -160,7 +169,8 @@
   <div id="lockHint" class="panel t hidden">🖱️ Clique na tela para controlar a câmera</div>
   <div id="help" class="t">
     WASD andar • Espaço pular • Shift correr • Mouse câmera • R voltar ao checkpoint • F tela cheia<br>
-    TESTE: 1 vento/empurrão • 2 invertido • 3 checkpoint • 4 volta pro começo • 5 combo Rosa x10 • H esconder ajuda
+    ATRAPALHAR: 1 vento/empurrão • 2 invertido • 4 volta pro começo • 5 combo Rosa x10<br>
+    AJUDAR: 3 checkpoint • 6 pulo duplo • 7 super pulo • 8 planar • 9 escudo • 0 foguete • L +50 curtidas • H esconder ajuda
   </div>
   <div id="conn" class="t warn">⚠ Conectando ao servidor...</div>
   <div id="fps" class="hidden"></div>
@@ -199,6 +209,14 @@ const DEFAULT_CONFIG = {
     protecaoAposComeco: 30, apagarCheckpointAoVoltar: true,
     intervaloFila: 1.5, filaMaxima: 200, comboMaximo: 100,
   },
+  ajudas: {
+    puloDuplo: { presentes: ['GG', 'Ice Cream Cone', 'Sorvete'], duracao: 20 },
+    superPulo: { presentes: ['Doughnut', 'Rosquinha'], duracao: 15, forca: 1.35 },
+    planador: { presentes: ['Perfume', 'Paper Crane', 'Garça de papel'], duracao: 20 },
+    escudo: { presentes: ['Sunglasses', 'Óculos de sol', 'Hand Hearts', 'Mãos de coração'], duracao: 30 },
+    foguete: { presentes: ['Corgi', 'Money Gun', 'Arma de dinheiro'], plataformas: 4 },
+  },
+  curtidas: { ativo: true, meta: 500, efeito: 'superPulo' },
   som: { volumeGeral: 0.8, volumeEfeitos: 1.0, volumeGrito: 0.9 },
   jogo: { sensibilidadeMouse: 1.0, inverterMouseY: false, sombras: true, antialias: true, escalaResolucao: 1.0, mostrarFPS: false },
 };
@@ -215,6 +233,11 @@ try {
   if (r.ok) deepMerge(CFG, await r.json());
 } catch (e) { console.warn('config.json não carregado; usando configuração padrão.'); }
 const HEARTS = new Set((CFG.presentesCoracao || []).map(s => String(s).trim().toLowerCase()));
+// presentes de AJUDA: nome do presente -> efeito
+const HELP_EFFECTS = ['puloDuplo', 'superPulo', 'planador', 'escudo', 'foguete'];
+const HELP_BY_GIFT = new Map();
+for (const ef of HELP_EFFECTS) for (const n of ((CFG.ajudas[ef] || {}).presentes || [])) HELP_BY_GIFT.set(String(n).trim().toLowerCase(), ef);
+const AJ = ef => CFG.ajudas[ef] || {};
 
 /* =====================================================================
    UTILITÁRIOS
@@ -277,6 +300,10 @@ const SFX = {
   punch() { this.tone('sine', 130, 40, 0.28, 0.7); this.noise(0.16, 0.45, 'lowpass', 2600, 250); this.whoosh(0.35); },
   alarm() { for (let i = 0; i < 3; i++) { this.tone('square', 880, 880, 0.17, 0.09, i * 0.38); this.tone('square', 620, 620, 0.17, 0.09, i * 0.38 + 0.19); } },
   tick() { this.tone('square', 1250, 1250, 0.05, 0.05); },
+  powerup() { [392, 523, 659, 784, 1046].forEach((f, i) => { this.tone('square', f, f * 1.01, 0.12, 0.07, i * 0.06); this.tone('triangle', f * 2, f * 2, 0.2, 0.08, i * 0.06); }); },
+  dblJump() { this.tone('square', 420, 1100, 0.16, 0.08); this.noise(0.18, 0.12, 'highpass', 3000, 6000); },
+  rocket() { this.noise(1.6, 0.4, 'bandpass', 250, 2200, 0.8, 0, 0.08); this.tone('sawtooth', 90, 700, 1.4, 0.12); },
+  angel() { [784, 988, 1175, 1568].forEach((f, i) => this.tone('sine', f, f, 1.2, 0.09, i * 0.05)); },
   chime() { [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone('triangle', f, f, 0.4, 0.16, i * 0.08)); },
   crack() { this.noise(0.25, 0.35, 'highpass', 1800, 700); this.tone('square', 200, 90, 0.15, 0.08); },
   pop() { this.noise(0.35, 0.3, 'lowpass', 3500, 300); this.noise(0.6, 0.08, 'highpass', 5000, 3000, 1, 0.1); },
@@ -961,8 +988,9 @@ const windSeeds = Array.from({ length: WIND_N }, () => new V3((Math.random() - 0
    ESTADO DO JOGO
    ===================================================================== */
 const PH = { g: 28, jumpV: 11, walk: 6.5, run: 9.8, r: 0.36, rFeet: 0.16, h: 1.6, groundAcc: 14, iceAcc: 1.3, airAcc: 4.5, tramp: 19.5, maxFall: 40 };
-const P = { pos: new V3(), vel: new V3(), ext: new V3(), grounded: false, ground: null, coyote: 0, jumpBuf: 0, peakY: 0, yaw: 0, screamed: false, lastSafe: new V3(), airT: 0, squash: 0 };
-const fx = { windT: 0, windDir: new V3(1, 0, 0), invertT: 0, shieldT: 0, knockT: 0, splatT: 0, barCd: 0, shake: 0, comeco: null, pendingCk: false, lastTick: -1 };
+const P = { pos: new V3(), vel: new V3(), ext: new V3(), grounded: false, ground: null, coyote: 0, jumpBuf: 0, airJumps: 0, peakY: 0, yaw: 0, screamed: false, lastSafe: new V3(), airT: 0, squash: 0 };
+const fx = { windT: 0, windDir: new V3(1, 0, 0), invertT: 0, shieldT: 0, knockT: 0, splatT: 0, barCd: 0, shake: 0, comeco: null, pendingCk: false, lastTick: -1,
+  dblT: 0, superT: 0, glideT: 0, guardT: 0, rocket: null };
 const state = { quedas: 0, voltas: 0, record: 0, runTime: 0, victory: false, checkpoint: null, time: 0, zone: 0 };
 const cam = { yaw: tower.startYaw, pitch: 0.32, dist: 8, cur: 8, target: new V3() };
 const ckFlags = [];
@@ -991,8 +1019,10 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyH') $('help').classList.toggle('hidden');
   if (e.code === 'KeyF') toggleFullscreen();
   if (e.code === 'Enter' || e.code === 'NumpadEnter') restartAfterVictory();
-  const test = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Digit5: 5, Numpad1: 1, Numpad2: 2, Numpad3: 3, Numpad4: 4, Numpad5: 5 }[e.code];
+  const test = { Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Digit5: 5, Digit6: 6, Digit7: 7, Digit8: 8, Digit9: 9, Digit0: 10,
+    Numpad1: 1, Numpad2: 2, Numpad3: 3, Numpad4: 4, Numpad5: 5, Numpad6: 6, Numpad7: 7, Numpad8: 8, Numpad9: 9, Numpad0: 10 }[e.code];
   if (test) fakeGift(test);
+  if (e.code === 'KeyL') receiveLikes({ uniqueId: FAKE_NAMES[Math.floor(Math.random() * FAKE_NAMES.length)], likes: 50 });
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
@@ -1095,6 +1125,7 @@ function collide(c, dt, wasGrounded) {
 function physicsStep(dt) {
   state.time += dt;
   for (const c of dynamics) c.update(dt, state.time);
+  if (fx.rocket) { stepRocket(dt); return; }
 
   // carregar o jogador junto com a plataforma em que está
   if (P.grounded && P.ground && P.ground.active) {
@@ -1104,7 +1135,7 @@ function physicsStep(dt) {
     P.pos.x = c.pos.x + rx; P.pos.z = c.pos.z + rz; P.pos.y += c.pos.y - c.prevPos.y;
   }
 
-  const ctrl = !fx.comeco && fx.splatT <= 0 && !state.victory;
+  const ctrl = !fx.comeco && !fx.rocket && fx.splatT <= 0 && !state.victory;
   let ix = input.x, iz = input.z;
   if (fx.invertT > 0) { ix = -ix; iz = -iz; }
   const fX = -Math.sin(cam.yaw), fZ = -Math.cos(cam.yaw), rX = Math.cos(cam.yaw), rZ = -Math.sin(cam.yaw);
@@ -1125,13 +1156,22 @@ function physicsStep(dt) {
 
   // pulo (com "coyote time" e buffer)
   P.coyote = P.grounded ? 0.12 : P.coyote - dt; P.jumpBuf -= dt;
+  if (P.grounded) P.airJumps = 1;
+  const jv = PH.jumpV * (fx.superT > 0 ? (AJ('superPulo').forca || 1.35) : 1);
   if (ctrl && P.jumpBuf > 0 && P.coyote > 0) {
-    P.vel.y = PH.jumpV; P.grounded = false; P.ground = null; P.coyote = 0; P.jumpBuf = 0; P.squash = -0.25; SFX.jump();
+    P.vel.y = jv; P.grounded = false; P.ground = null; P.coyote = 0; P.jumpBuf = 0; P.squash = -0.25; SFX.jump();
+    if (fx.superT > 0) PART.burst(new V3(P.pos.x, P.pos.y + 0.1, P.pos.z), 16, new THREE.Color(0xffe34d), 5, 0.5, 4);
+  } else if (ctrl && P.jumpBuf > 0 && fx.dblT > 0 && P.airJumps > 0 && !P.grounded) {
+    // PULO DUPLO (ajuda da live)
+    P.vel.y = jv * 0.95; P.airJumps--; P.jumpBuf = 0; P.squash = -0.3; CH.tumble = 0; SFX.dblJump();
+    PART.burst(new V3(P.pos.x, P.pos.y + 0.1, P.pos.z), 26, new THREE.Color(0x5dd8ff), 6, 0.5, 0);
   }
 
   if (fx.comeco) { P.vel.set(0, 0, 0); P.ext.set(0, 0, 0); return; }
 
   P.vel.y = Math.max(P.vel.y - PH.g * dt, -PH.maxFall);
+  // PLANADOR (ajuda): a hélice do gorro segura a queda
+  if (fx.glideT > 0 && P.vel.y < -3.2) { P.vel.y = -3.2; P.peakY = Math.min(P.peakY, P.pos.y + 3); P.screamed = true; }
   P.pos.x += (P.vel.x + P.ext.x) * dt; P.pos.y += P.vel.y * dt; P.pos.z += (P.vel.z + P.ext.z) * dt;
 
   const wasGrounded = P.grounded;
@@ -1182,13 +1222,17 @@ function respawnAtCheckpoint() {
   else placePlayer(tower.start, tower.startYaw);
   SFX.teleport(); fx.pendingCk = false; fx.splatT = 0;
 }
-function manualRespawn() { if (fx.comeco || state.victory) return; respawnAtCheckpoint(); }
+function manualRespawn() { if (fx.comeco || fx.rocket || state.victory) return; respawnAtCheckpoint(); }
 
 /* =====================================================================
    EFEITOS DOS PRESENTES
    ===================================================================== */
-const LABEL = { empurrao: 'EMPURRÃO! 👊', vento: 'RAJADA DE VENTO! 💨', invertido: 'CONTROLES INVERTIDOS! 🔄', checkpoint: 'CHECKPOINT EXTRA! 🚩', comeco: 'VOLTA PRO COMEÇO 😈', bloqueado: 'ESCUDO BLOQUEOU! 🛡️' };
-const COLOR = { empurrao: '#ffd23f', vento: '#7fe3ff', invertido: '#e0aaff', checkpoint: '#5dff8f', comeco: '#ff4d6d', bloqueado: '#7fe3ff' };
+const LABEL = { empurrao: 'EMPURRÃO! 👊', vento: 'RAJADA DE VENTO! 💨', invertido: 'CONTROLES INVERTIDOS! 🔄', checkpoint: 'CHECKPOINT EXTRA! 🚩', comeco: 'VOLTA PRO COMEÇO 😈', bloqueado: 'ESCUDO BLOQUEOU! 🛡️',
+  puloDuplo: 'PULO DUPLO! 🦘', superPulo: 'SUPER PULO! ⚡', planador: 'HÉLICE PLANADORA! 🚁', escudo: 'ESCUDO DIVINO! 😇', foguete: 'FOGUETE PRA CIMA! 🚀' };
+const COLOR = { empurrao: '#ffd23f', vento: '#7fe3ff', invertido: '#e0aaff', checkpoint: '#5dff8f', comeco: '#ff4d6d', bloqueado: '#7fe3ff',
+  puloDuplo: '#5dd8ff', superPulo: '#ffe34d', planador: '#9dff7a', escudo: '#ffd700', foguete: '#ff9f43' };
+const ICON = { barato: '💨', invertido: '🔄', checkpoint: '🚩', comeco: '😈', puloDuplo: '🦘', superPulo: '⚡', planador: '🚁', escudo: '😇', foguete: '🚀' };
+const SABOTAGE = new Set(['empurrao', 'vento', 'invertido', 'comeco']);
 
 function randomDir() { const a = Math.random() * Math.PI * 2; return new V3(Math.cos(a), 0, Math.sin(a)); }
 
@@ -1216,6 +1260,83 @@ function doCheckpoint(user) {
   while (ckFlags.length > 6) { const o = ckFlags.shift(); scene.remove(o); }
   SFX.chime(); PART.burst(new V3(P.pos.x, P.pos.y + 1, P.pos.z), 60, new THREE.Color(0x5dff8f), 7, 1.0, -1);
 }
+/* ---------- AJUDAS ---------- */
+function addTime(cur, d) { return Math.min(d * 4, Math.max(cur, 0) + d); }   // combos somam, até 4x a duração
+function doHelp(effect, ev) {
+  const at = new V3(P.pos.x, P.pos.y + 1, P.pos.z);
+  switch (effect) {
+    case 'puloDuplo': fx.dblT = addTime(fx.dblT, AJ('puloDuplo').duracao || 20); P.airJumps = 1; SFX.powerup(); PART.burst(at, 50, new THREE.Color(0x5dd8ff), 7, 0.9, -1); break;
+    case 'superPulo': fx.superT = addTime(fx.superT, AJ('superPulo').duracao || 15); SFX.powerup(); PART.burst(at, 50, new THREE.Color(0xffe34d), 7, 0.9, -1); break;
+    case 'planador': fx.glideT = addTime(fx.glideT, AJ('planador').duracao || 20); SFX.powerup(); PART.burst(at, 50, new THREE.Color(0x9dff7a), 7, 0.9, -1); break;
+    case 'escudo':
+      fx.guardT = addTime(fx.guardT, AJ('escudo').duracao || 30);
+      fx.invertT = 0; fx.windT = 0; fx.knockT = 0;            // também cura os efeitos ruins
+      SFX.angel(); PART.burst(at, 70, new THREE.Color(0xffd700), 8, 1.0, -1); break;
+    case 'foguete': startRocket(ev); break;
+  }
+}
+const ROCKET_OK = new Set(['normal', 'rest', 'ice', 'beam', 'pipe']);
+function startRocket(ev) {
+  const plats = tower.platforms, n = Math.max(1, AJ('foguete').plataformas || 4);
+  // plataforma onde o jogador está (a mais perto do último ponto seguro)
+  let cur = -1, bd = Infinity;
+  if (P.lastSafe.y > 0.5) for (let i = 0; i < plats.length; i++) {
+    const p = plats[i], d = (p.x - P.lastSafe.x) ** 2 + (p.z - P.lastSafe.z) ** 2 + ((p.y - P.lastSafe.y) * 3) ** 2;
+    if (d < bd) { bd = d; cur = i; }
+  }
+  let ti = Math.min(plats.length - 1, cur + n);
+  for (let k = 0; k < 6 && ti < plats.length - 1 && !ROCKET_OK.has(plats[ti].type); k++) ti++;
+  while (ti > cur + 1 && !ROCKET_OK.has(plats[ti].type)) ti--;
+  if (ti <= cur) ti = Math.min(plats.length - 1, cur + 1);
+  const c = plats[ti].col;
+  const to = new V3(c.pos.x, c.pos.y + c.hy + 0.05, c.pos.z);
+  if (to.y <= P.pos.y + 0.3) { fx.superT = addTime(fx.superT, 10); SFX.powerup(); return; }  // já está no alto: vira super pulo
+  fx.rocket = { t: 0, dur: 1.2 + Math.min(1.2, (to.y - P.pos.y) * 0.05), from: P.pos.clone(), to, n: ti - Math.max(cur, 0) };
+  P.vel.set(0, 0, 0); P.ext.set(0, 0, 0); P.grounded = false; P.ground = null;
+  fx.invertT = 0; fx.windT = 0; fx.splatT = 0; fx.pendingCk = false;
+  SFX.rocket(); fx.shake = Math.max(fx.shake, 0.6);
+}
+const FLAME = new THREE.Color(0xff9f43), SMOKE = new THREE.Color(0xdddddd);
+function stepRocket(dt) {
+  const r = fx.rocket; r.t += dt;
+  const u = Math.min(1, r.t / r.dur), s = u * u * (3 - 2 * u);
+  const arc = 4 + (r.to.y - r.from.y) * 0.15;
+  P.pos.set(lerp(r.from.x, r.to.x, s), lerp(r.from.y, r.to.y, s) + Math.sin(u * Math.PI) * arc, lerp(r.from.z, r.to.z, s));
+  P.yaw += dt * 9;
+  if (Math.random() < 0.6) PART.spawn(new V3(P.pos.x + (Math.random() - 0.5) * 0.4, P.pos.y, P.pos.z + (Math.random() - 0.5) * 0.4), new V3((Math.random() - 0.5) * 2, -6, (Math.random() - 0.5) * 2), Math.random() < 0.7 ? FLAME : SMOKE, 0.7, 0);
+  if (u >= 1) {
+    P.pos.copy(r.to); P.vel.set(0, 0, 0); P.peakY = r.to.y; P.lastSafe.copy(r.to); P.screamed = false;
+    fx.rocket = null; P.squash = 0.4; SFX.chime();
+    PART.burst(new V3(P.pos.x, P.pos.y + 0.5, P.pos.z), 60, FLAME, 8, 0.8, 4);
+    shout(`🚀 +${r.n} PLATAFORMAS!`, '#ff9f43');
+  }
+}
+
+/* ---------- Curtidas (barra da torcida) ---------- */
+const likes = { n: 0, total: 0, top: new Map() };
+function receiveLikes(m) {
+  if (!CFG.curtidas || !CFG.curtidas.ativo) return;
+  const add = Math.max(0, Math.floor(Number(m.likes) || 0)); if (!add) return;
+  likes.n += add; likes.total += add;
+  if (m.uniqueId) likes.top.set(m.uniqueId, (likes.top.get(m.uniqueId) || 0) + add);
+  const meta = Math.max(10, CFG.curtidas.meta || 500);
+  while (likes.n >= meta) {
+    likes.n -= meta;
+    const ef = HELP_EFFECTS.includes(CFG.curtidas.efeito) ? CFG.curtidas.efeito : 'superPulo';
+    const user = { uniqueId: 'torcida', nickname: 'Torcida', avatar: '' };
+    queue.unshift({ user, giftName: `${meta} curtidas ❤️`, giftImage: '', effect: ef, idx: 1, n: 1 });
+    addFeed(user, `${meta} curtidas`, 1, ef);
+  }
+  updateLikes();
+}
+function updateLikes() {
+  const on = !!(CFG.curtidas && CFG.curtidas.ativo); toggle('likes', on); if (!on) return;
+  const meta = Math.max(10, CFG.curtidas.meta || 500);
+  $('likesN').textContent = likes.n; $('likesMeta').textContent = meta;
+  $('likesFill').style.width = (likes.n / meta * 100).toFixed(1) + '%';
+  $('likesSub').textContent = `Ao encher: ${LABEL[CFG.curtidas.efeito] || LABEL.superPulo}`;
+}
+
 function clearCheckpoints() { state.checkpoint = null; for (const o of ckFlags) scene.remove(o); ckFlags.length = 0; }
 
 function startComeco(ev) {
@@ -1265,6 +1386,7 @@ let queueCd = 0;
 function classify(g) {
   const name = String(g.giftName || '').trim().toLowerCase();
   if (HEARTS.has(name)) return 'checkpoint';
+  if (HELP_BY_GIFT.has(name)) return HELP_BY_GIFT.get(name);
   const f = CFG.faixas;
   if (g.coins >= f.caro.min) return 'comeco';
   if (g.coins >= f.medio.min) return 'invertido';
@@ -1274,7 +1396,8 @@ function receiveGift(g) {
   const user = { uniqueId: String(g.uniqueId || 'anonimo'), nickname: String(g.nickname || g.uniqueId || ''), avatar: g.avatar || '' };
   const count = Math.max(1, Number(g.count) || 1), coins = Math.max(0, Number(g.coins) || 0);
   const cls = classify({ giftName: g.giftName, coins });
-  addRank(cls === 'checkpoint' ? 'help' : 'sabo', user, coins * count, count);
+  const helping = cls === 'checkpoint' || HELP_EFFECTS.includes(cls);
+  addRank(helping ? 'help' : 'sabo', user, coins * count, count);
   addFeed(user, g.giftName, count, cls);
   const n = Math.min(count, CFG.efeitos.comboMaximo || 100);
   for (let i = 0; i < n; i++) {
@@ -1285,9 +1408,10 @@ function receiveGift(g) {
 }
 function updateQueue(dt) {
   if (queueCd > 0) { queueCd -= dt; return; }
-  if (state.victory || fx.comeco || !queue.length) return;
+  if (state.victory || fx.comeco || fx.rocket || !queue.length) return;
   const ev = queue.shift();
   let effect = ev.effect;
+  if (fx.guardT > 0 && SABOTAGE.has(effect)) effect = 'bloqueado';
   if (effect === 'comeco' && fx.shieldT > 0) effect = 'bloqueado';
   switch (effect) {
     case 'empurrao': doPush(); break;
@@ -1296,9 +1420,10 @@ function updateQueue(dt) {
     case 'checkpoint': doCheckpoint(ev.user); break;
     case 'comeco': startComeco(ev); break;
     case 'bloqueado': SFX.shieldBlock(); PART.burst(new V3(P.pos.x, P.pos.y + 1, P.pos.z), 50, new THREE.Color(0x7fe3ff), 8, 0.8, 0); break;
+    default: if (HELP_EFFECTS.includes(effect)) doHelp(effect, ev);
   }
   showEventCard(ev, effect);
-  queueCd = effect === 'comeco' ? 3.4 : (CFG.efeitos.intervaloFila || 1.5);
+  queueCd = effect === 'comeco' ? 3.4 : effect === 'foguete' ? 2.6 : (CFG.efeitos.intervaloFila || 1.5);
 }
 
 /* ---------- Modo de teste ---------- */
@@ -1308,11 +1433,18 @@ function fakeGift(kind) {
   const heart = [...HEARTS][0] || 'heart';
   const opts = {
     1: [['Rosa', 1], ['TikTok', 1], ['GG', 1], ['Sorvete', 1], ['Bola de futebol', 5]],
-    2: [['Rosquinha', 30], ['Perfume', 20], ['Chapéu', 99], ['Bastão de luz', 10]],
+    2: [['Pirulito', 30], ['Microfone', 20], ['Chapéu', 99], ['Bastão de luz', 10]],
     3: [[heart, 1], [[...HEARTS][1] || heart, 5]],
     4: [['Leão', 29999], ['Universo', 34999], ['Carro esportivo', 7000], ['Galáxia', 1000]],
     5: [['Rosa', 1]],
   }[kind];
+  const HELP_KEYS = { 6: ['puloDuplo', 1], 7: ['superPulo', 30], 8: ['planador', 20], 9: ['escudo', 199], 10: ['foguete', 299] };
+  if (HELP_KEYS[kind]) {
+    const [ef, c] = HELP_KEYS[kind];
+    const gname = (AJ(ef).presentes || [])[0] || ef;
+    receiveGift({ uniqueId: name, nickname: name, avatar: '', giftName: gname, coins: c, count: 1 });
+    return;
+  }
   const [giftName, coins] = opts[Math.floor(Math.random() * opts.length)];
   receiveGift({ uniqueId: name, nickname: name, avatar: '', giftName: kind === 3 ? capitalize(giftName) : giftName, coins, count: kind === 5 ? 10 : 1 });
 }
@@ -1354,7 +1486,7 @@ function addFeed(user, giftName, count, cls) {
   const f = $('feed');
   const row = document.createElement('div'); row.className = 'frow t';
   const tx = document.createElement('div'); tx.className = 'tx';
-  const icon = { barato: '💨', invertido: '🔄', checkpoint: '🚩', comeco: '😈' }[cls];
+  const icon = ICON[cls] || '🎁';
   tx.textContent = `${icon} @${user.uniqueId}: ${giftName}${count > 1 ? ' x' + count : ''}`;
   row.append(avatarEl(user, 34), tx); f.appendChild(row);
   while (f.children.length > 5) f.removeChild(f.firstChild);
@@ -1424,6 +1556,10 @@ function updateHUD(dt) {
   if (fx.windT > 0) chips.push(`💨 Vento ${fx.windT.toFixed(1)}s`);
   if (inv) chips.push(`🔄 Invertido ${fx.invertT.toFixed(0)}s`);
   if (fx.shieldT > 0) chips.push(`🛡️ Escudo ${Math.ceil(fx.shieldT)}s`);
+  if (fx.guardT > 0) chips.push(`😇 Escudo divino ${Math.ceil(fx.guardT)}s`);
+  if (fx.dblT > 0) chips.push(`🦘 Pulo duplo ${Math.ceil(fx.dblT)}s`);
+  if (fx.superT > 0) chips.push(`⚡ Super pulo ${Math.ceil(fx.superT)}s`);
+  if (fx.glideT > 0) chips.push(`🚁 Planador ${Math.ceil(fx.glideT)}s`);
   if (state.checkpoint) chips.push(`🚩 Checkpoint de @${state.checkpoint.by}`);
   const chipStr = chips.join('|');
   if (hudCache.chips !== chipStr) {
@@ -1457,6 +1593,7 @@ function restartAfterVictory() {
   if (!state.victory) return;
   state.victory = false; fireworkT = 0; state.runTime = 0;
   clearCheckpoints();
+  fx.dblT = fx.superT = fx.glideT = fx.guardT = 0;
   $('victory').classList.add('hidden');
   placePlayer(tower.start, tower.startYaw); updateLockHint();
 }
@@ -1471,13 +1608,14 @@ function connectWS() {
   ws.onmessage = (e) => {
     let m; try { m = JSON.parse(e.data); } catch (_) { return; }
     if (m.type === 'gift') receiveGift(m);
+    else if (m.type === 'like') receiveLikes(m);
     else if (m.type === 'status') {
       liveStatus = m;
       if (m.live === 'connected') setConn(`🟢 Live conectada: @${m.user}`, true);
-      else setConn(`⚠ Live não conectada: ${m.message} — modo teste ativo (1-5)`, false);
+      else setConn(`⚠ Live não conectada: ${m.message} — modo teste ativo (teclas 0-9)`, false);
     }
   };
-  ws.onclose = () => { if (wsOk) console.warn('Servidor desconectado'); wsOk = false; setConn('⚠ Servidor offline — modo teste ativo (teclas 1-5)', false); scheduleWS(); };
+  ws.onclose = () => { if (wsOk) console.warn('Servidor desconectado'); wsOk = false; setConn('⚠ Servidor offline — modo teste ativo (teclas 0-9)', false); scheduleWS(); };
   ws.onerror = () => { try { ws.close(); } catch (_) {} };
 }
 let wsTimer = null;
@@ -1532,7 +1670,9 @@ function animateCharacter(dt, t) {
 
   let legL = 0, legR = 0, armLx = 0, armRx = 0, armLz = 0.15, armRz = -0.15, mouth = 0.35, tilt = 0, pivotX = 0;
   const falling = !P.grounded && P.vel.y < -11;
-  CH.prop.rotation.y += dt * (falling ? 40 : P.grounded ? 3 + hs : 14);
+  const gliding = fx.glideT > 0 && !P.grounded && P.vel.y <= -3.1;
+  CH.prop.rotation.y += dt * (gliding ? 55 : falling ? 40 : P.grounded ? 3 + hs : 14);
+  CH.prop.scale.setScalar(damp(CH.prop.scale.x, fx.glideT > 0 ? 2.6 : 1, 8, dt));
   if (fx.splatT > 0) {
     pivotX = -Math.PI / 2 + 0.05; mouth = 0.7; armLz = 1.4; armRz = -1.4; legL = 0.3; legR = -0.3;
   } else if (P.grounded || fx.comeco) {
@@ -1595,7 +1735,8 @@ function animateCharacter(dt, t) {
   CH.scarfTail.rotation.z = Math.sin(t * 5.3) * 0.1 * flap;
   CH.bag.position.y = -0.08 + bob * 0.02;
 
-  shieldBubble.visible = fx.shieldT > 0 && !fx.comeco;
+  shieldBubble.visible = (fx.shieldT > 0 || fx.guardT > 0) && !fx.comeco;
+  shieldBubble.material.color.setHex(fx.guardT > 0 ? 0xffd700 : 0x7fe3ff);
   if (shieldBubble.visible) { shieldBubble.position.set(P.pos.x, P.pos.y + 0.85, P.pos.z); shieldBubble.material.opacity = 0.12 + Math.sin(t * 4) * 0.05; }
 }
 
@@ -1634,6 +1775,9 @@ function frame(now) {
   fx.invertT = Math.max(0, fx.invertT - dt);
   if (!fx.comeco) fx.shieldT = Math.max(0, fx.shieldT - dt);
   fx.knockT = Math.max(0, fx.knockT - dt);
+  fx.dblT = Math.max(0, fx.dblT - dt); fx.superT = Math.max(0, fx.superT - dt);
+  fx.glideT = Math.max(0, fx.glideT - dt); fx.guardT = Math.max(0, fx.guardT - dt);
+  if (fx.superT > 0 && P.grounded && Math.random() < dt * 12) PART.spawn(new V3(P.pos.x + (Math.random() - 0.5) * 0.8, P.pos.y + 0.1, P.pos.z + (Math.random() - 0.5) * 0.8), new V3(0, 2.5, 0), new THREE.Color(0xffe34d), 0.6, 0);
   fx.barCd = Math.max(0, fx.barCd - dt);
   if (fx.splatT > 0) { fx.splatT -= dt; if (fx.splatT <= 0 && fx.pendingCk) respawnAtCheckpoint(); }
   else if (fx.pendingCk && P.grounded) respawnAtCheckpoint();
@@ -1677,7 +1821,8 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Expor algumas coisas para depuração no console (F12)
-window.PDC = { receiveGift, fakeGift, state, P, tower, cam, fx, CH, renderer };
+updateLikes();
+window.PDC = { receiveGift, receiveLikes, fakeGift, state, P, tower, cam, fx, CH, renderer };
 </script>
 </body>
 </html>

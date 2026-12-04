@@ -35,6 +35,20 @@
     "comboMaximo": 100
   },
 
+  "ajudas": {
+    "puloDuplo": { "presentes": ["GG", "Ice Cream Cone", "Sorvete"], "duracao": 20 },
+    "superPulo": { "presentes": ["Doughnut", "Rosquinha"], "duracao": 15, "forca": 1.35 },
+    "planador":  { "presentes": ["Perfume", "Paper Crane", "Garça de papel"], "duracao": 20 },
+    "escudo":    { "presentes": ["Sunglasses", "Óculos de sol", "Hand Hearts", "Mãos de coração"], "duracao": 30 },
+    "foguete":   { "presentes": ["Corgi", "Money Gun", "Arma de dinheiro"], "plataformas": 4 }
+  },
+
+  "curtidas": {
+    "ativo": true,
+    "meta": 500,
+    "efeito": "superPulo"
+  },
+
   "torre": {
     "plataformas": 180,
     "dificuldade": 1.0,
